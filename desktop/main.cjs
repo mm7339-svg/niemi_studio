@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, net, protocol } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, net, protocol } = require('electron');
 const { spawn } = require('node:child_process');
 const { createInterface } = require('node:readline');
 const { resolve, join, sep } = require('node:path');
@@ -62,6 +62,36 @@ function request(command, args) {
   });
 }
 
+function installWindowsMenu() {
+  const fileActions = [
+    ['새 프로젝트', 'ngNewProject', 'Ctrl+N'],
+    ['저장', 'ngExport', 'Ctrl+S'],
+    ['다른 이름으로 저장', 'ngSaveAs', 'Ctrl+Shift+S'],
+    ['오디오로 저장', 'ngAudioSave'],
+    ['프로젝트 불러오기', 'ngLoad', 'Ctrl+O'],
+  ];
+  const fileMenu = fileActions.map(([label, buttonId, accelerator]) => ({
+    label,
+    accelerator,
+    click(_item, window) {
+      if (!window || window.webContents.isLoadingMainFrame() ||
+          !window.webContents.getURL().startsWith('niemi://studio/')) return;
+      const action = `() => {
+        const button = document.getElementById(${JSON.stringify(buttonId)});
+        if (button && !button.disabled && !button.closest('[inert]') && !document.querySelector('dialog:modal')) button.click();
+      }`;
+      // Preserve the menu click's user activation for native file pickers.
+      window.webContents.executeJavaScript(`(${action})()`, true).catch(error => console.warn(error.message));
+    },
+  }));
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: '파일', submenu: [...fileMenu, { type: 'separator' }, { role: 'quit', label: '종료' }] },
+    { role: 'editMenu', label: '편집' },
+    { role: 'viewMenu', label: '보기' },
+    { role: 'windowMenu', label: '창' },
+  ]));
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1400, height: 900,
@@ -89,6 +119,7 @@ app.whenReady().then(() => {
     }
     return request(command, args);
   });
+  if (process.platform === 'win32') installWindowsMenu();
   createWindow();
 });
 app.on('window-all-closed', () => app.quit());
