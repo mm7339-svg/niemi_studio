@@ -1388,7 +1388,7 @@
 <script>
 (()=>{'use strict';
 const root=document.getElementById('ngsMidiAllTracks2026');if(!root||root.dataset.booted)return;root.dataset.booted='yes';
-root.toggleAttribute('data-glass-preview',new URLSearchParams(location.search).get('ui')==='glass');
+import('./glass-lab.js').then(module=>module.mountGlassLab(root));
 const $=id=>root.querySelector('#'+id),all=q=>Array.from(root.querySelectorAll(q)),say=s=>{$('ngMessage').textContent=s};
 function isAppleTouchDevice({platform='',maxTouchPoints=0}){
  return /iPad|iPhone|iPod/.test(platform)||(/Mac/.test(platform)&&maxTouchPoints>1);
