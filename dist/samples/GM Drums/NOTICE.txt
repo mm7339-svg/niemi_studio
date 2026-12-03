@@ -1,0 +1,4 @@
+These percussion WAV files were rendered from TimGM6mb.sf2, General MIDI bank 128, program 0.
+Copyright 2004 Tim Brechbill, 2010 David Bolton. SoundFont distributed under GPL-2.0-only.
+Source package and licensing: https://packages.debian.org/stable/timgm6mb-soundfont
+GPL v2: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html

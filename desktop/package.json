@@ -1,0 +1,48 @@
+{
+  "name": "niemi-loop-desktop",
+  "version": "1.2.0",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "prepare:native": "node build-native.cjs",
+    "package:desktop": "npm run prepare:native && electron-builder",
+    "package:signed": "node build-release.cjs"
+  },
+  "devDependencies": {
+    "electron": "39.8.5",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "com.niemiloop.desktop",
+    "productName": "NIEMI LOOP",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../dist",
+        "to": "studio"
+      },
+      {
+        "from": "native-bin",
+        "to": "plugin-host"
+      }
+    ],
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.music",
+      "hardenedRuntime": true,
+      "entitlements": "entitlements.mac.plist",
+      "entitlementsInherit": "entitlements.mac.plist",
+      "notarize": true,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "NIEMI LOOP uses the microphone to record audio tracks."
+      }
+    },
+    "win": {
+      "target": "nsis"
+    }
+  }
+}
