@@ -1,0 +1,60 @@
+name: Publish desktop preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Desktop installers workflow run ID
+        type: number
+        required: true
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: desktop-preview-release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run_id }}
+          pattern: niemiloop-*
+          path: packages
+      - name: Attach installers to the preview release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PREVIEW_TAG: v1.2.0-desktop-preview
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+        run: |
+          set -euo pipefail
+          mkdir release
+          shopt -s nullglob
+          for platform in windows-x64 mac-x64 mac-arm64; do
+            case "$platform" in
+              windows-x64) name=NIEMI-LOOP-Windows-x64.exe; extension=exe ;;
+              mac-x64) name=NIEMI-LOOP-Mac-Intel.dmg; extension=dmg ;;
+              mac-arm64) name=NIEMI-LOOP-Mac-Apple-Silicon.dmg; extension=dmg ;;
+            esac
+            installers=(packages/niemiloop-"$platform"/*."$extension")
+            if (( ${#installers[@]} == 1 )); then
+              cp "${installers[0]}" "release/$name"
+            elif (( ${#installers[@]} > 1 )); then
+              exit 1
+            fi
+          done
+          files=(release/*)
+          (( ${#files[@]} > 0 ))
+          build_sha="$(gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN_ID" --jq .head_sha)"
+          if gh release view "$PREVIEW_TAG" >/dev/null 2>&1; then
+            gh release upload "$PREVIEW_TAG" "${files[@]}" --clobber
+          else
+            gh release create "$PREVIEW_TAG" "${files[@]}" --target "$build_sha" --prerelease \
+              --title 'Niemi Loops 1.2 Desktop Preview' --notes 'Unsigned development installers.'
+          fi
