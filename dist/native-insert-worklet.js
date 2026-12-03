@@ -15,7 +15,19 @@ class NativeInsert extends AudioWorkletProcessor {
     this.dry = new Map();
     this.wet = new Map();
     this.currentWet = null;
+    this.midi = [];
+    this.blockStart = 0;
     this.port.onmessage = ({ data }) => {
+      if (data.resetMidi) {
+        this.midi = [{ frame: 0, bytes: [176, 123, 0] }];
+        return;
+      }
+      if (data.event) {
+        const event = data.event;
+        if (event.cancel) this.midi = this.midi.filter(item => item.id !== event.id);
+        this.midi.push(event);
+        return;
+      }
       if (data.sequence >= this.sequence - lookaheadBlocks && data.audio?.length === 2 * blockFrames) {
         this.wet.set(data.sequence, data.audio);
       }
@@ -29,7 +41,10 @@ class NativeInsert extends AudioWorkletProcessor {
     for (let frame = 0; frame < output[0].length; frame++) {
       const key = this.sequence - lookaheadBlocks;
       const dry = this.dry.get(key);
-      if (this.position === 0) this.currentWet = this.wet.get(key) ?? null;
+      if (this.position === 0) {
+        this.currentWet = this.wet.get(key) ?? null;
+        this.blockStart = currentFrame + frame;
+      }
       const wet = this.currentWet;
       const mix = wet ? parameters.mix[0] : 0;
       for (let ch = 0; ch < 2; ch++) {
@@ -42,7 +57,12 @@ class NativeInsert extends AudioWorkletProcessor {
         this.wet.delete(key);
         this.dry.set(this.sequence, this.input);
         const packed = this.input.slice();
-        this.port.postMessage({ sequence: this.sequence++, audio: packed }, [packed.buffer]);
+        const end = this.blockStart + blockFrames;
+        const due = this.midi.filter(event => event.frame < end);
+        this.midi = this.midi.filter(event => event.frame >= end);
+        const midi = due.sort((a, b) => a.frame - b.frame)
+          .map(event => [Math.max(0, event.frame - this.blockStart), ...event.bytes]);
+        this.port.postMessage({ sequence: this.sequence++, audio: packed, midi }, [packed.buffer]);
         this.input = new Float32Array(2 * blockFrames);
         this.position = 0;
       }

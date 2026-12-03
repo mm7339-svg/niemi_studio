@@ -1,0 +1,47 @@
+name: Verify desktop host
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2022, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate renderer and application scripts
+        shell: bash
+        run: |
+          node --check desktop/main.cjs
+          node --check dist/native-inserts.js
+          node --check dist/native-insert-worklet.js
+          node --input-type=module --check < dist/glass-lab.js
+          node -e "const fs=require('node:fs'),vm=require('node:vm');for(const [,code] of fs.readFileSync('dist/index.html','utf8').matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(code)"
+      - name: Compile native plugin host
+        working-directory: desktop
+        run: npm run prepare:native
+      - name: Smoke-test installed plugin scan
+        shell: bash
+        run: |
+          node - <<'JS'
+          const assert = require('node:assert/strict');
+          const {spawnSync} = require('node:child_process');
+          const program = 'desktop/native-bin/NiemiPluginHost' + (process.platform === 'win32' ? '.exe' : '');
+          const result = spawnSync(program, [], {
+            input: JSON.stringify({id: 1, command: 'scan', args: {}}) + '\n',
+            encoding: 'utf8', timeout: 60000,
+          });
+          if (result.error) throw result.error;
+          assert.equal(result.status, 0, result.stderr);
+          const line = result.stdout.split(/\r?\n/).find(value => value.startsWith('NIEMI '));
+          assert(line, result.stdout || 'Plugin scan did not return an IPC reply');
+          const response = JSON.parse(line.slice(6));
+          assert.equal(response.id, 1);
+          assert(Array.isArray(response.value), JSON.stringify(response));
+          assert(response.value.every(plugin => typeof plugin.instrument === 'boolean'));
+          JS

@@ -62,13 +62,13 @@ function request(command, args) {
   });
 }
 
-function installWindowsMenu() {
+function installDesktopMenu() {
   const fileActions = [
-    ['새 프로젝트', 'ngNewProject', 'Ctrl+N'],
-    ['저장', 'ngExport', 'Ctrl+S'],
-    ['다른 이름으로 저장', 'ngSaveAs', 'Ctrl+Shift+S'],
+    ['새 프로젝트', 'ngNewProject', 'CommandOrControl+N'],
+    ['저장', 'ngExport', 'CommandOrControl+S'],
+    ['다른 이름으로 저장', 'ngSaveAs', 'CommandOrControl+Shift+S'],
     ['오디오로 저장', 'ngAudioSave'],
-    ['프로젝트 불러오기', 'ngLoad', 'Ctrl+O'],
+    ['프로젝트 불러오기', 'ngLoad', 'CommandOrControl+O'],
   ];
   const fileMenu = fileActions.map(([label, buttonId, accelerator]) => ({
     label,
@@ -84,8 +84,10 @@ function installWindowsMenu() {
       window.webContents.executeJavaScript(`(${action})()`, true).catch(error => console.warn(error.message));
     },
   }));
+  const mac = process.platform === 'darwin';
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: '파일', submenu: [...fileMenu, { type: 'separator' }, { role: 'quit', label: '종료' }] },
+    ...(mac ? [{ role: 'appMenu' }] : []),
+    { label: '파일', submenu: mac ? fileMenu : [...fileMenu, { type: 'separator' }, { role: 'quit', label: '종료' }] },
     { role: 'editMenu', label: '편집' },
     { role: 'viewMenu', label: '보기' },
     { role: 'windowMenu', label: '창' },
@@ -119,7 +121,7 @@ app.whenReady().then(() => {
     }
     return request(command, args);
   });
-  if (process.platform === 'win32') installWindowsMenu();
+  if (process.platform === 'win32' || process.platform === 'darwin') installDesktopMenu();
   createWindow();
 });
 app.on('window-all-closed', () => app.quit());

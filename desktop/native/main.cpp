@@ -103,6 +103,27 @@ public:
                             static_cast<const char*>(input.getData()) + channel * blockSize * sizeof(float),
                             blockSize * sizeof(float));
             juce::MidiBuffer midi;
+            const auto events = args.getProperty("midi", {});
+            if (const auto* list = events.getArray()) {
+                if (list->size() > 1024)
+                    throw std::runtime_error("Too many MIDI events");
+                for (const auto& event : *list) {
+                    const auto* row = event.getArray();
+                    if (row == nullptr || row->size() != 4)
+                        continue;
+                    const int frame = static_cast<int>((*row)[0]);
+                    const int status = static_cast<int>((*row)[1]);
+                    const int data1 = static_cast<int>((*row)[2]);
+                    const int data2 = static_cast<int>((*row)[3]);
+                    if (frame < 0 || frame >= blockSize || status < 0x80 || status > 0xef
+                        || data1 < 0 || data1 > 127 || data2 < 0 || data2 > 127)
+                        continue;
+                    const int type = status & 0xf0;
+                    const auto message = type == 0xc0 || type == 0xd0
+                        ? juce::MidiMessage(status, data1) : juce::MidiMessage(status, data1, data2);
+                    midi.addEvent(message, frame);
+                }
+            }
             entry.plugin->processBlock(buffer, midi);
             juce::MemoryOutputStream output;
             for (int channel = 0; channel < 2; ++channel)
@@ -132,7 +153,7 @@ private:
                     juce::OwnedArray<juce::PluginDescription> descriptions;
                     format->findAllTypesForFile(descriptions, candidate);
                     for (auto* description : descriptions) {
-                        if (!description->isInstrument && description->numInputChannels > 0
+                        if ((description->isInstrument || description->numInputChannels > 0)
                             && description->numOutputChannels > 0)
                             catalogue[description->createIdentifierString()] = *description;
                     }
@@ -142,7 +163,8 @@ private:
         }
         juce::Array<juce::var> result;
         for (const auto& [id, description] : catalogue)
-            result.add(object({{"id", id}, {"name", description.name}, {"format", description.pluginFormatName}}));
+            result.add(object({{"id", id}, {"name", description.name}, {"format", description.pluginFormatName},
+                               {"instrument", description.isInstrument}}));
         return result;
     }
 
@@ -161,14 +183,17 @@ private:
         if (plugin == nullptr)
             throw std::runtime_error(error.isNotEmpty() ? error.toStdString() : "Unable to load plugin");
 
+        const bool instrument = static_cast<bool>(args.getProperty("instrument", false));
+        if (instrument != description->second.isInstrument || (instrument && !plugin->acceptsMidi()))
+            throw std::runtime_error("Plugin does not support the requested instrument or effect mode");
         auto layout = plugin->getBusesLayout();
         for (int i = 0; i < layout.inputBuses.size(); ++i)
-            layout.inputBuses.set(i, i == 0 ? juce::AudioChannelSet::stereo() : juce::AudioChannelSet::disabled());
+            layout.inputBuses.set(i, !instrument && i == 0 ? juce::AudioChannelSet::stereo() : juce::AudioChannelSet::disabled());
         for (int i = 0; i < layout.outputBuses.size(); ++i)
             layout.outputBuses.set(i, i == 0 ? juce::AudioChannelSet::stereo() : juce::AudioChannelSet::disabled());
-        if (!plugin->setBusesLayout(layout) || plugin->getTotalNumInputChannels() != 2
+        if (!plugin->setBusesLayout(layout) || plugin->getTotalNumInputChannels() != (instrument ? 0 : 2)
             || plugin->getTotalNumOutputChannels() != 2)
-            throw std::runtime_error("This plugin does not support a stereo insert");
+            throw std::runtime_error("This plugin does not support the required stereo layout");
 
         const auto state = args.getProperty("state", {}).toString();
         if (state.isNotEmpty()) {

@@ -6,6 +6,8 @@
   const installed = new WeakMap();
   const edited = new Set();
   let instanceNumber = 0;
+  let noteNumber = 0;
+  const instruments = new Map();
   let scanPromise;
 
   const request = (command, args) => bridge.request(command, args);
@@ -13,7 +15,8 @@
     if (!installed.has(context)) installed.set(context, context.audioWorklet.addModule('./native-insert-worklet.js'));
     return installed.get(context);
   };
-  function list() {
+  function list(refresh = false) {
+    if (refresh) scanPromise = null;
     if (!scanPromise) scanPromise = request('scan').catch(error => { scanPromise = null; throw error; });
     return scanPromise;
   }
@@ -35,7 +38,7 @@
     clearTimeout(connection.sessionTimer);
     if (connection.node) {
       connection.node.port.onmessage = null;
-      connection.nodes.input.disconnect(connection.node);
+      if (!connection.slot.instrument) connection.nodes.input.disconnect(connection.node);
       connection.node.disconnect();
       connection.output.disconnect();
     }
@@ -57,10 +60,11 @@
       connection.ready = (async () => {
         await prepare(context);
         if (connection.disposed) return;
-        await request('open', { instance: connection.id, plugin: info.id, state: info.state, rate: context.sampleRate });
+        await request('open', { instance: connection.id, plugin: info.id, state: info.state, rate: context.sampleRate, instrument: slot.instrument === true });
         if (connection.disposed) return;
         const node = new AudioWorkletNode(context, 'niemi-native-insert', {
-          numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit',
+          numberOfInputs: slot.instrument ? 0 : 1, numberOfOutputs: 1,
+          outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit',
         });
         connection.node = node;
         node.parameters.get('mix').value = slot.mix / 100;
@@ -68,7 +72,7 @@
           if (connection.disposed || connection.busy >= 4) return;
           connection.busy++;
           try {
-            const reply = await request('process', { instance: connection.id, audio: encode(data.audio) });
+            const reply = await request('process', { instance: connection.id, audio: encode(data.audio), midi: data.midi });
             if (connection.disposed) return;
             const audio = decode(reply);
             node.port.postMessage({ sequence: data.sequence, audio }, [audio.buffer]);
@@ -85,7 +89,8 @@
         const output = context.createGain();
         connection.output = output;
         output.gain.value = slot.on && slot.mix > 0 ? 1 : 0;
-        nodes.input.connect(node).connect(output).connect(nodes.out);
+        if (!slot.instrument) nodes.input.connect(node);
+        node.connect(output).connect(nodes.out);
         nodes.dry.gain.setTargetAtTime(output.gain.value ? 0 : 1, context.currentTime, .01);
       })().catch(error => {
         if (!connection.disposed) onError(error.message);
@@ -96,6 +101,57 @@
       connection.output.gain.setTargetAtTime(slot.on && slot.mix > 0 ? 1 : 0, context.currentTime, .01);
     }
     return connection;
+  }
+
+  function instrument(track, context, destination, onError) {
+    const existing = instruments.get(track);
+    if (existing && existing.context === context && !existing.connection.disposed) return existing.connection;
+    if (existing) disconnect(existing.connection);
+    const slot = { native: track.nativeInstrument, instrument: true, on: true, mix: 100 };
+    const nodes = { input: context.createGain(), out: destination, dry: context.createGain() };
+    const connection = configure(nodes, slot, context, onError);
+    if (connection) instruments.set(track, { context, connection });
+    return connection;
+  }
+
+  function playInstrument(connection, context, note, velocity, at, duration) {
+    const id = ++noteNumber;
+    const frameAt = time => Math.max(0, Math.round(time * context.sampleRate) - 2048);
+    const post = event => {
+      if (!connection.disposed) connection.node?.port.postMessage({ event });
+    };
+    let released = false;
+    connection.ready.then(() => {
+      if (released) return;
+      post({ id, frame: frameAt(at), bytes: [144, note, velocity] });
+      if (Number.isFinite(duration)) post({ id, frame: frameAt(at + duration), bytes: [128, note, 0] });
+    });
+    return {
+      start: at,
+      end: Number.isFinite(duration) ? at + duration : Infinity,
+      nativeRelease(time = context.currentTime) {
+        if (released) return;
+        released = true;
+        post({ id, cancel: true, frame: frameAt(time), bytes: [128, note, 0] });
+      },
+    };
+  }
+
+  function sendInstrumentMidi(connection, bytes) {
+    connection.ready.then(() => {
+      if (!connection.disposed) connection.node?.port.postMessage({event: {frame: 0, bytes}});
+    });
+  }
+
+  function syncInstruments(tracks) {
+    for (const [track, state] of instruments) if (!tracks.includes(track)) {
+      disconnect(state.connection);
+      instruments.delete(track);
+    }
+  }
+
+  function stopInstruments() {
+    for (const { connection } of instruments.values()) connection.node?.port.postMessage({ resetMidi: true });
   }
 
   async function openEditor(connection, onState, onError) {
@@ -129,5 +185,5 @@
     await Promise.allSettled(Array.from(edited, readState));
   }
 
-  window.niemiDesktopInserts = Object.freeze({ list, configure, disconnect, openEditor, flush });
+  window.niemiDesktopInserts = Object.freeze({ list, configure, disconnect, openEditor, flush, instrument, playInstrument, sendInstrumentMidi, syncInstruments, stopInstruments });
 })();

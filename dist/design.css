@@ -990,14 +990,6 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
 #ngsMidiAllTracks2026 .arrange-live-take path {stroke:#f7aaba;stroke-width:1;vector-effect:non-scaling-stroke}
 
 
-#ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-custom-track-color] {
- border-left-color:var(--track-color);
- background-color:#232323;
- background-color:color-mix(in srgb, var(--track-color) 36%, #232323);
-}
-#ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-custom-track-color].keyboard-target {
- box-shadow:inset 0 1px #84dfc3,inset 0 -1px #84dfc3;
-}
 #ngsMidiAllTracks2026 .arrange-region[data-custom-region-color] {
  background:var(--region-fill);color:var(--region-ink);border-color:var(--region-ink);
 }
