@@ -1351,13 +1351,6 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
 
 
 @media (pointer:fine) {
-#ngsMidiAllTracks2026 #ngArrange[data-desktop-arrange] .arrange-controls {
-  position: sticky;
-  top: var(--studio-shell-height,98px);
-  z-index: 9;
-  padding-block: 5px;
-  background: var(--design-card);
-}
 #ngsMidiAllTracks2026 .studio-build-number #ngCount { margin-inline-end: 12px; }
 }
 #ngsMidiAllTracks2026 #ngAudioTrackQuantity { width: 5em; }
@@ -1707,7 +1700,28 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
 #ngThemeDialog .theme-background-controls label { display: grid; min-width: 0; gap: 4px; }
 #ngThemeBackgroundFile { max-width: 100%; }
 #ngsMidiAllTracks2026[data-theme-photo][style] {
- background: linear-gradient(#0007, #0007), var(--studio-bg-photo) center / cover no-repeat fixed, var(--design-bg) !important;
+ background: var(--studio-bg-photo) center / cover no-repeat fixed, var(--design-bg) !important;
+}
+#ngsMidiAllTracks2026.desktop-studio[data-theme-photo] .design-shell {
+  background: var(--studio-bg-photo) center / cover no-repeat fixed, var(--design-bg);
+}
+#ngsMidiAllTracks2026.desktop-studio[data-theme-photo] :is(.design-header,.design-subbar,.design-subbar .studio-views) {
+  background: transparent;
+}
+#ngsMidiAllTracks2026.desktop-studio[data-theme-photo] :is(.design-header,.design-subbar) {
+  border-bottom-color: transparent;
+}
+#ngsMidiAllTracks2026.desktop-studio[data-theme-photo] .design-header {
+  margin-bottom: 4px;
+}
+#ngsMidiAllTracks2026.desktop-studio[data-theme-photo] .design-subbar .studio-views {
+  gap: 4px;
+}
+#ngsMidiAllTracks2026.desktop-studio[data-theme-photo] .design-subbar .studio-views .btn:not([aria-pressed="true"]) {
+  background: var(--design-input);
+}
+#ngsMidiAllTracks2026.desktop-studio[data-theme-photo] .design-subbar .studio-views .btn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--design-green) 18%, var(--design-input));
 }
 #ngsMidiAllTracks2026[data-theme-photo] #ngArrangeScroll,
 #ngsMidiAllTracks2026[data-theme-photo] .arrange-row .arrange-lane {
@@ -1725,10 +1739,58 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
  flex-wrap: wrap;
 }
 
-#ngsMidiAllTracks2026 :is(#ngStepInterface,.desktop-editor-window)[data-window-maximized]:is(
-  [data-studio-popup="roll"], [data-studio-popup="sample"], [data-studio-popup="slicer"]
-) {
+#ngsMidiAllTracks2026 :is(#ngStepInterface,.desktop-editor-window)[data-window-maximized][data-studio-popup="roll"] {
   top: calc(var(--studio-shell-height, 98px) + 4px);
+}
+#ngsMidiAllTracks2026 :is(#ngStepInterface,.desktop-editor-window)[data-window-maximized]:is(
+  [data-studio-popup="sample"], [data-studio-popup="slicer"]
+) {
+  inset: 0;
+  border-radius: 0;
+}
+#ngsMidiAllTracks2026 #ngArrange[data-studio-popup="arrange"] > .arrange-window-toolbar {
+  position: sticky;
+  top: var(--studio-shell-height, 98px);
+  z-index: 9;
+  background: var(--design-card);
+}
+#ngsMidiAllTracks2026 #ngArrange[data-studio-popup="arrange"] .step-window-title:not([hidden]) {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--design-elevated);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+#ngsMidiAllTracks2026 #ngArrange[data-studio-popup="arrange"] .arrange-controls {
+  padding-block: 5px;
+}
+#ngsMidiAllTracks2026 #ngArrange[data-studio-popup="arrange"]:not([hidden],[data-window-maximized]) {
+  position: fixed;
+  z-index: 65;
+  width: min(var(--desktop-window-width, 920px), calc(100vw - 16px));
+  height: min(var(--desktop-window-height, 72dvh), calc(100dvh - var(--studio-shell-height, 98px) - 16px));
+  left: var(--step-window-left, max(8px, calc(50vw - 460px)));
+  top: clamp(calc(var(--studio-shell-height, 98px) + 8px), var(--step-window-top, 14dvh), calc(100dvh - 8px - min(var(--desktop-window-height, 72dvh), 100dvh - var(--studio-shell-height, 98px) - 16px)));
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  box-shadow: 0 12px 36px #000a;
+}
+#ngsMidiAllTracks2026 #ngArrange[data-studio-popup="arrange"]:not([data-window-maximized]) #ngArrangeScroll {
+  flex: 1 1 auto;
+  min-height: 90px;
+}
+#ngsMidiAllTracks2026 #ngArrange[data-studio-popup="arrange"]:not([data-window-maximized]) .arrange-window-toolbar {
+  top: 0;
+  flex: 0 0 auto;
+}
+#ngsMidiAllTracks2026 #ngArrange[data-studio-popup="arrange"]:not([data-window-maximized]) .step-window-resize {
+  display: block;
 }
 #ngsMidiAllTracks2026 #ngMixer[data-studio-popup] .mixer-track-layout {
   grid-template-columns: clamp(154px, 18vw, 212px) minmax(0, 1fr);
@@ -1891,3 +1953,36 @@ html:has(#ngMixer[data-mobile-mixer]:not([hidden])) { overflow-anchor: none; }
   padding: 10px;
 }
 #ngsMidiAllTracks2026 .native-insert-picker select { max-width: 100%; }
+
+#ngsMidiAllTracks2026[data-glass-preview] {
+  --glass-surface: color-mix(in srgb, var(--design-card) 90%, transparent);
+  --glass-edge: color-mix(in srgb, var(--design-text) 19%, transparent);
+  --glass-highlight: color-mix(in srgb, var(--design-text) 7%, transparent);
+}
+#ngsMidiAllTracks2026[data-glass-preview] :is(.design-actions,.studio-views,.dock-primary) {
+  border-radius: 12px;
+  padding: 3px;
+}
+#ngsMidiAllTracks2026[data-glass-preview] :is(.design-actions,.studio-views,.dock-primary,
+  .desktop-editor-window > .step-window-title,[data-studio-popup] > .step-window-title,.arrange-window-toolbar > .step-window-title) {
+  border: 1px solid var(--glass-edge);
+  background: linear-gradient(var(--glass-highlight), transparent), var(--glass-surface);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 4px 14px #0003;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  #ngsMidiAllTracks2026[data-glass-preview] {
+    --glass-surface: color-mix(in srgb, var(--design-card) 62%, transparent);
+  }
+  #ngsMidiAllTracks2026[data-glass-preview] :is(.design-actions,.studio-views,.dock-primary,
+    .desktop-editor-window > .step-window-title,[data-studio-popup] > .step-window-title,.arrange-window-toolbar > .step-window-title) {
+    -webkit-backdrop-filter: blur(12px) saturate(135%);
+    backdrop-filter: blur(12px) saturate(135%);
+  }
+  #ngsMidiAllTracks2026.desktop-studio[data-glass-preview] :is(.desktop-editor-window,#ngMixer[data-studio-popup],
+    #ngStepInterface[data-step-window],#ngArrange[data-studio-popup]):not([data-window-maximized]) {
+    background: color-mix(in srgb, var(--design-bg) 82%, transparent);
+    border-color: var(--glass-edge);
+    -webkit-backdrop-filter: blur(16px) saturate(125%);
+    backdrop-filter: blur(16px) saturate(125%);
+  }
+}

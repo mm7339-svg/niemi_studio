@@ -30,7 +30,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PREVIEW_TAG: v1.2.0-desktop-preview
+          PREVIEW_TAG: v1.2.0-desktop-build-${{ inputs.build_run_id }}
           BUILD_RUN_ID: ${{ inputs.build_run_id }}
         run: |
           set -euo pipefail
@@ -56,5 +56,5 @@ jobs:
             gh release upload "$PREVIEW_TAG" "${files[@]}" --clobber
           else
             gh release create "$PREVIEW_TAG" "${files[@]}" --target "$build_sha" --prerelease \
-              --title 'Niemi Loops 1.2 Desktop Preview' --notes 'Unsigned development installers.'
+              --title 'Niemi Loops 1.2 Desktop Preview' --notes 'Desktop preview installers. See the linked build run for signing status.'
           fi

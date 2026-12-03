@@ -7,6 +7,14 @@ on:
         description: Build and verify signed installers
         type: boolean
         default: true
+      sign_when_available:
+        description: Sign when the platform signing credentials are configured
+        type: boolean
+        default: false
+      windows_only:
+        description: Build only Windows x64
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,16 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: windows-2022
-            platform: windows-x64
-            extension: exe
-          - runner: macos-15
-            platform: mac-arm64
-            extension: dmg
-          - runner: macos-15-intel
-            platform: mac-x64
-            extension: dmg
+        include: ${{ fromJSON(inputs.windows_only && '[{"runner":"windows-2022","platform":"windows-x64","extension":"exe"}]' || '[{"runner":"windows-2022","platform":"windows-x64","extension":"exe"},{"runner":"macos-15","platform":"mac-arm64","extension":"dmg"},{"runner":"macos-15-intel","platform":"mac-x64","extension":"dmg"}]') }}
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -38,8 +37,22 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
+      - name: Select signing mode
+        id: signing
+        shell: bash
+        env:
+          REQUIRE_SIGNED: ${{ inputs.signed }}
+          SIGN_WHEN_AVAILABLE: ${{ inputs.sign_when_available }}
+          SIGNING_AVAILABLE: ${{ (runner.os == 'Windows' && secrets.WIN_CSC_LINK != '' && secrets.WIN_CSC_KEY_PASSWORD != '') || (runner.os == 'macOS' && secrets.MAC_CSC_LINK != '' && secrets.MAC_CSC_KEY_PASSWORD != '' && secrets.APPLE_ID != '' && secrets.APPLE_APP_SPECIFIC_PASSWORD != '' && secrets.APPLE_TEAM_ID != '') }}
+        run: |
+          mode=unsigned
+          if [[ "$REQUIRE_SIGNED" == true || ( "$SIGN_WHEN_AVAILABLE" == true && "$SIGNING_AVAILABLE" == true ) ]]; then
+            mode=signed
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "Installer signing mode: $mode" >> "$GITHUB_STEP_SUMMARY"
       - name: Package signed installer
-        if: inputs.signed
+        if: steps.signing.outputs.mode == 'signed'
         run: npm run package:signed
         env:
           CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CSC_LINK || '' }}
@@ -50,7 +63,7 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
       - name: Package development installer
-        if: '!inputs.signed'
+        if: steps.signing.outputs.mode == 'unsigned'
         run: npm run package:desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
