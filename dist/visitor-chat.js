@@ -57,6 +57,39 @@
   const messages = new Map();
   let timer, sending = false, session = 0;
 
+  function appendMessageText(body, text) {
+    const message = String(text ?? '');
+    let cursor = 0;
+    const urls = /\b(?:https?:\/\/|www\.)[^\s<>"“”‘’]+/gi;
+    for (const match of message.matchAll(urls)) {
+      let label = match[0].replace(/[.,!?;:]+$/, '');
+      for (const [open, close] of [['(', ')'], ['[', ']'], ['{', '}']]) {
+        while (label.endsWith(close) && label.split(close).length > label.split(open).length) {
+          label = label.slice(0, -1);
+        }
+      }
+      let url;
+      try { url = new URL(/^www\./i.test(label) ? 'https://' + label : label); }
+      catch { continue; }
+      if (!['http:', 'https:'].includes(url.protocol) || !url.hostname) continue;
+      body.append(message.slice(cursor, match.index));
+      const link = document.createElement('a');
+      link.textContent = label;
+      link.href = url.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      if (window.niemiChatLinks) link.addEventListener('click', event => {
+        event.preventDefault();
+        window.niemiChatLinks.open(url.href).catch(() => {
+          status.textContent = '링크를 열지 못했습니다.';
+        });
+      });
+      body.append(link);
+      cursor = match.index + label.length;
+    }
+    body.append(message.slice(cursor));
+  }
+
   function add(messagesToAdd) {
     const scrollToEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
     for (const message of messagesToAdd) {
@@ -69,7 +102,7 @@
       const time = document.createElement('time');
       time.textContent = dateFormat.format(message.time);
       const body = document.createElement('p');
-      body.textContent = message.text;
+      appendMessageText(body, message.text);
       row.append(author, time, body);
       const next = [...list.children].find(item => item.dataset.id < message.id);
       list.insertBefore(row, next || null);

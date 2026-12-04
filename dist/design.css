@@ -1578,6 +1578,7 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
 #ngVisitorChatMessages li { border-bottom: 1px solid var(--design-border); padding: 6px; }
 #ngVisitorChatMessages time { font-size: 11px; color: var(--design-muted); }
 #ngVisitorChatMessages p { margin: 2px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+#ngVisitorChatMessages a { color: var(--design-accent); text-decoration: underline; }
 #ngVisitorChatText { flex: 1; min-width: 0; padding: 8px; }
 #ngVisitorChatStatus:empty { display: none; }
 

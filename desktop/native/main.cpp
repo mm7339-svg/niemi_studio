@@ -9,6 +9,10 @@
 #include <stdexcept>
 #include <thread>
 
+#if JUCE_MAC
+namespace juce { void initialiseNSApplication(); }
+#endif
+
 namespace {
 constexpr int blockSize = 512;
 constexpr std::size_t stateLimit = 8 * 1024 * 1024;
@@ -147,6 +151,7 @@ private:
     juce::var scan(bool rescan)
     {
         if (rescan || !scanned) {
+            catalogue.clear();
             for (auto* format : formats.getFormats()) {
                 const auto candidates = format->searchPathsForPlugins(format->getDefaultLocationsToSearch(), true, false);
                 for (const auto& candidate : candidates) {
@@ -236,6 +241,10 @@ void respond(Host& host, const juce::var& message)
 
 int main()
 {
+   #if JUCE_MAC
+    // A console entry point does not perform JUCEApplicationBase's Cocoa initialization.
+    juce::initialiseNSApplication();
+   #endif
     juce::ScopedJuceInitialiser_GUI initialise;
     auto* messages = juce::MessageManager::getInstance();
     Host host;

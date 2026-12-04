@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, net, protocol } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, net, protocol, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const { createInterface } = require('node:readline');
 const { resolve, join, sep } = require('node:path');
@@ -114,6 +114,15 @@ app.whenReady().then(() => {
     const file = resolve(directory, '.' + decodeURIComponent(url.pathname));
     if (!file.startsWith(directory + sep)) return new Response(null, { status: 404 });
     return net.fetch(pathToFileURL(file).href);
+  });
+  ipcMain.handle('niemi:open-chat-link', async (event, value) => {
+    if (event.senderFrame !== event.sender.mainFrame || !event.senderFrame.url.startsWith('niemi://studio/')) {
+      throw new Error('허용되지 않는 링크 요청입니다.');
+    }
+    if (typeof value !== 'string' || value.length > 2048) throw new Error('잘못된 링크입니다.');
+    const url = new URL(value);
+    if (!['http:', 'https:'].includes(url.protocol) || !url.hostname) throw new Error('지원하지 않는 주소입니다.');
+    await shell.openExternal(url.href);
   });
   ipcMain.handle('niemi:plugin', (event, command, args) => {
     if (event.senderFrame !== event.sender.mainFrame || !event.senderFrame.url.startsWith('niemi://studio/')) {

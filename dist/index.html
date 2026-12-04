@@ -19567,6 +19567,7 @@ function handleStudioShortcut(event){
 let studioSpaceHeld=false;
 function handleTransportSpace(event){
  if(event.code!=='Space'||!root.isConnected)return;
+ if(event.target.closest?.('#ngVisitorChat :is(input,textarea,[contenteditable])'))return;
  studioSpaceHeld=true;
  event.preventDefault();
  event.stopImmediatePropagation();
