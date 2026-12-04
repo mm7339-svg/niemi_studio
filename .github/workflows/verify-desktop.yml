@@ -30,18 +30,28 @@ jobs:
         run: |
           node - <<'JS'
           const assert = require('node:assert/strict');
-          const {spawnSync} = require('node:child_process');
+          const {spawn} = require('node:child_process');
+          const {createInterface} = require('node:readline');
           const program = 'desktop/native-bin/NiemiPluginHost' + (process.platform === 'win32' ? '.exe' : '');
-          const result = spawnSync(program, [], {
-            input: JSON.stringify({id: 1, command: 'scan', args: {}}) + '\n',
-            encoding: 'utf8', timeout: 60000,
+          const host = spawn(program, [], {stdio: ['pipe', 'pipe', 'inherit']});
+          let verified = false;
+          const timeout = setTimeout(() => {
+            host.kill();
+            throw Error('Plugin scan did not return an IPC reply within 60 seconds');
+          }, 60000);
+          host.on('error', error => { clearTimeout(timeout); throw error; });
+          host.on('exit', (code, signal) => {
+            clearTimeout(timeout);
+            assert(verified && code === 0, 'Plugin host exited before verification: ' + (signal || code));
           });
-          if (result.error) throw result.error;
-          assert.equal(result.status, 0, result.stderr);
-          const line = result.stdout.split(/\r?\n/).find(value => value.startsWith('NIEMI '));
-          assert(line, result.stdout || 'Plugin scan did not return an IPC reply');
-          const response = JSON.parse(line.slice(6));
-          assert.equal(response.id, 1);
-          assert(Array.isArray(response.value), JSON.stringify(response));
-          assert(response.value.every(plugin => typeof plugin.instrument === 'boolean'));
+          createInterface({input: host.stdout}).on('line', line => {
+            if (!line.startsWith('NIEMI ')) return;
+            const response = JSON.parse(line.slice(6));
+            assert.equal(response.id, 1);
+            assert(Array.isArray(response.value), JSON.stringify(response));
+            assert(response.value.every(plugin => typeof plugin.instrument === 'boolean'));
+            verified = true;
+            host.stdin.end();
+          });
+          host.stdin.write(JSON.stringify({id: 1, command: 'scan', args: {}}) + '\n');
           JS
