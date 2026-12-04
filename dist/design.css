@@ -1966,3 +1966,70 @@ html:has(#ngMixer[data-mobile-mixer]:not([hidden])) { overflow-anchor: none; }
 #ngGlassLabPanel label { display: grid; gap: 4px; min-width: 0; }
 #ngGlassLabPanel select, #ngGlassLabPanel input { width: 100%; margin: 0; }
 #ngGlassLabPanel output { font-variant-numeric: tabular-nums; }
+
+/* Keep desktop window controls within an existing row. */
+#ngsMidiAllTracks2026 [data-compact-window-controls] .step-window-title:not([hidden]) {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#ngsMidiAllTracks2026 [data-compact-window-controls] .step-window-title > strong {
+  display: none;
+}
+#ngsMidiAllTracks2026 [data-compact-window-controls] .step-window-title .btn {
+  min-height: 27px;
+  min-width: 27px;
+  padding: 2px 4px;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+}
+#ngsMidiAllTracks2026 .compact-window-grip {
+  display: grid;
+  min-width: 18px;
+  min-height: 28px;
+  place-items: center;
+  color: var(--design-muted);
+  user-select: none;
+  touch-action: none;
+}
+#ngsMidiAllTracks2026 :is(.desktop-editor-window,#ngStepInterface)[data-compact-window-controls] {
+  grid-template-rows: minmax(0,1fr);
+}
+#ngsMidiAllTracks2026 [data-compact-window-controls="overlay"] > .step-window-title:not([hidden]) {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 10px;
+  z-index: 12;
+}
+#ngsMidiAllTracks2026 #ngMixer[data-compact-window-controls="overlay"] .mixer-track-layout {
+  padding-inline-end: 114px;
+}
+#ngsMidiAllTracks2026 #ngStepInterface[data-compact-window-controls="overlay"][data-step-window] #ngTrackViewport {
+  padding-inline-end: 92px;
+}
+#ngsMidiAllTracks2026 #ngArrange[data-compact-window-controls="row"] .arrange-controls {
+  position: relative;
+  padding-inline-end: 90px;
+}
+#ngsMidiAllTracks2026 #ngArrange[data-compact-window-controls="row"] .arrange-controls > .step-window-title:not([hidden]) {
+  position: absolute;
+  top: 5px;
+  inset-inline-end: 0;
+}
+#ngsMidiAllTracks2026 [data-compact-window-controls="row"] .desktop-wave-track {
+  flex-wrap: nowrap;
+}
+#ngsMidiAllTracks2026 [data-compact-window-controls="row"] .desktop-wave-track label,
+#ngsMidiAllTracks2026 [data-compact-window-controls="row"] .desktop-wave-track select {
+  min-width: 0;
+  max-width: 100%;
+}
