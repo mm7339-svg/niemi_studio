@@ -35,46 +35,7 @@ jobs:
           set -euo pipefail
           run_id="$REQUESTED_RUN"
           if [[ -z "$run_id" ]]; then
-            first_line="${COMMIT_MESSAGE%%      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ steps.build.outputs.id }}
-          pattern: niemiloop-*
-          path: packages
-      - name: Attach installers to the preview release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PREVIEW_TAG: v1.2.0-desktop-build-${{ steps.build.outputs.id }}
-          BUILD_RUN_ID: ${{ steps.build.outputs.id }}
-        run: |
-          set -euo pipefail
-          mkdir release
-          shopt -s nullglob
-          for platform in windows-x64 mac-x64 mac-arm64; do
-            case "$platform" in
-              windows-x64) name=NIEMI-LOOP-Windows-x64.exe; extension=exe ;;
-              mac-x64) name=NIEMI-LOOP-Mac-Intel.dmg; extension=dmg ;;
-              mac-arm64) name=NIEMI-LOOP-Mac-Apple-Silicon.dmg; extension=dmg ;;
-            esac
-            installers=(packages/niemiloop-"$platform"/*."$extension")
-            if (( ${#installers[@]} == 1 )); then
-              cp "${installers[0]}" "release/$name"
-            elif (( ${#installers[@]} > 1 )); then
-              exit 1
-            fi
-          done
-          files=(release/*)
-          (( ${#files[@]} > 0 ))
-          build_sha="$(gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN_ID" --jq .head_sha)"
-          if gh release view "$PREVIEW_TAG" >/dev/null 2>&1; then
-            gh release upload "$PREVIEW_TAG" "${files[@]}" --clobber
-          else
-            gh release create "$PREVIEW_TAG" "${files[@]}" --target "$build_sha" --prerelease \
-              --title 'Niemi Loops 1.2 Desktop Preview' --notes "Desktop preview installers. Build and signing status: https://github.com/$GH_REPO/actions/runs/$BUILD_RUN_ID"
-          fi
-\n'*}"
+            first_line="$(head -n 1 <<< "$COMMIT_MESSAGE")"
             [[ "$first_line" =~ ^Publish\ desktop\ preview\ run\ ([0-9]+)$ ]]
             run_id="${BASH_REMATCH[1]}"
           fi
