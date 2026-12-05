@@ -11,7 +11,7 @@ function synchronizeStudio(directory) {
   const encoded = readFileSync(join(__dirname, 'studio-sync.json.gz.base64'), 'utf8');
   const snapshot = JSON.parse(gunzipSync(Buffer.from(encoded, 'base64')).toString('utf8'));
   const path = join(directory, 'index.html');
-  const base = readFileSync(path);
+  const base = Buffer.from(readFileSync(path, 'utf8').replace(/\r\n/g, '\n'));
   if (digest(base) === snapshot.result) return snapshot.source;
   if (digest(base) !== snapshot.base) throw new Error('Unexpected desktop studio renderer base');
   const inputs = base.toString('utf8').match(/[^\n]*\n|[^\n]+$/g);
