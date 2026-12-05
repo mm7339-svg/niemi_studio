@@ -79,5 +79,5 @@ jobs:
             gh release upload "$PREVIEW_TAG" "${files[@]}" --clobber
           else
             gh release create "$PREVIEW_TAG" "${files[@]}" --target "$GITHUB_SHA" --prerelease \
-              --title 'Niemi Loops 1.2 Desktop Preview' --notes "Windows and macOS desktop preview. Source commit: $build_sha. See the build run for signing and host verification. Build: https://github.com/$GH_REPO/actions/runs/$BUILD_RUN_ID"
+              --title 'Niemi Loops 1.2 Desktop Preview' --notes "Windows and macOS desktop preview synchronized with the production Studio renderer. Source commit: $build_sha. See the build run for signing and host verification. Build: https://github.com/$GH_REPO/actions/runs/$BUILD_RUN_ID"
           fi
