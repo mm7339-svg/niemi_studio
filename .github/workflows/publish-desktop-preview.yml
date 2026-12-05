@@ -78,6 +78,6 @@ jobs:
           if gh release view "$PREVIEW_TAG" >/dev/null 2>&1; then
             gh release upload "$PREVIEW_TAG" "${files[@]}" --clobber
           else
-            gh release create "$PREVIEW_TAG" "${files[@]}" --target "$build_sha" --prerelease \
-              --title 'Niemi Loops 1.2 Desktop Preview' --notes 'Desktop preview installers. See the linked build run for signing status.'
+            gh release create "$PREVIEW_TAG" "${files[@]}" --target "$GITHUB_SHA" --prerelease \
+              --title 'Niemi Loops 1.2 Desktop Preview' --notes "Unsigned desktop preview built from commit $build_sha. Build: https://github.com/$GH_REPO/actions/runs/$BUILD_RUN_ID"
           fi
