@@ -49,13 +49,6 @@ function studioRenderer(directory, companion = false) {
  finally{button.disabled=false}
 }
 ` + listener);
-  const arrange = "arrangeTracks.addEventListener('dblclick',e=>{";
-  html = replaceOnce(html, arrange, `arrangeScroll.addEventListener('contextmenu',event=>{
- if(event.defaultPrevented||event.pointerType==='touch'||event.target.closest('button,input,select,[data-region],[data-arr-header],[data-automation-track],#ngArrangeRuler'))return;
- if(!event.target.closest('.arrange-lane,.arrange-empty-row,.arrange-sheet')&&event.target!==arrangeScroll)return;
- showArrangementContext(event,event.target,[['트랙 추가',()=>$('ngMobileAddTrack').click()]],'트랙 메뉴');
-});
-` + arrange);
   const audioContext = "ac=new A({latencyHint:'interactive'});";
   html = replaceOnce(html, audioContext, "ac=new A({latencyHint:desktopInserts?.latencyHint()??'interactive'});desktopInserts?.useAudioContext(ac);");
   const padRelease = "window.addEventListener('keyup',e=>releaseKeyboardPad(e.code));";

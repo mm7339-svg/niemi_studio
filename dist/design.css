@@ -277,7 +277,7 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
 #ngsMidiAllTracks2026 #ngTracks .track-strip-head > .design-track-source { order: -3; }
 #ngsMidiAllTracks2026 #ngTracks .track-strip-head > .design-header-volume { order: -2; }
 #ngsMidiAllTracks2026 #ngTracks .track > .steps { margin: 6px 0 0; }
-#ngsMidiAllTracks2026 #ngTracks .step { text-align: right; padding: 0 4px 2px; align-content: end; }
+#ngsMidiAllTracks2026 #ngTracks .step { text-align:center; padding:0; align-content:center; justify-items:center; line-height:1; }
 #ngsMidiAllTracks2026 #ngTracks .track:not(.design-expanded) > :is(.sampleEdit,.sliceDetails):not([open]) { display: none; }
 
 #ngsMidiAllTracks2026 #ngMixerTracks .mixer-strip {
@@ -351,6 +351,9 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
   #ngsMidiAllTracks2026 #ngTracks .track .design-header-picker [data-wav] { padding-inline:3px; }
 }
 #ngsMidiAllTracks2026 #ngDesignRoll .design-inline-roll { margin-top:0; height:calc(100dvh - 145px) !important; }
+#ngsMidiAllTracks2026 #ngDesignRoll .design-inline-roll[data-mobile-bar-strip] {
+ height:max(230px,calc(100dvh - var(--studio-shell-height,135px) - var(--ng-dock-height,66px) - 20px)) !important;
+}
 
 #ngsMidiAllTracks2026 .design-sample-toolbar,
 #ngsMidiAllTracks2026 .design-slicer-toolbar { display:none; }
@@ -927,11 +930,15 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
 #ngsMidiAllTracks2026 #ngMixer[data-mobile-mixer] .mixer-strip {
  flex-basis:calc((100% - 12px) / 4);
 }
+#ngsMidiAllTracks2026 #ngMixer[data-mobile-mixer] .mixer-stereo-out {
+ flex-basis:clamp(120px,34vw,144px);
+}
 #ngsMidiAllTracks2026 #ngMixer[data-mobile-mixer] .mixer-strip select {
  max-width:100%;
 }
 
 
+#ngsMidiAllTracks2026 .arrange-action-short {display:none}
 @media (max-width:650px), (max-width:950px) and (pointer:coarse) {
  #ngsMidiAllTracks2026 .design-subbar .studio-views {
   display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,.72fr);
@@ -942,10 +949,23 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
   padding-block:0;line-height:1.05;font-size:clamp(8px,2.55vw,11px);
  }
  #ngsMidiAllTracks2026 .design-subbar .studio-views .btn {width:100%;padding-inline:0}
- #ngsMidiAllTracks2026 .arrange-height-controls {align-items:flex-start;gap:4px;margin:0 0 4px}
- #ngsMidiAllTracks2026 .arrange-height-controls > #ngArrangeAddAudio {
-  display:grid;place-items:center;width:var(--arrange-tool-width,56px);
-  margin:0;padding-inline:2px;white-space:normal;text-align:center;
+ #ngsMidiAllTracks2026 .arrange-height-controls:not(:empty) {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;
+  gap:3px;margin:0 0 4px;
+ }
+ #ngsMidiAllTracks2026 .arrange-height-controls > .btn {
+  display:grid;place-items:center;width:100%;margin:0;padding-inline:2px;
+  white-space:normal;text-align:center;
+ }
+ #ngsMidiAllTracks2026 .arrange-height-controls > label {
+  display:block;min-width:0;margin:0;
+ }
+ #ngsMidiAllTracks2026 .arrange-height-controls > label > span,
+ #ngsMidiAllTracks2026 .arrange-height-controls .arrange-action-full {display:none}
+ #ngsMidiAllTracks2026 .arrange-height-controls .arrange-action-short {display:inline}
+ #ngsMidiAllTracks2026 .arrange-height-controls #ngArrangePattern {
+  width:100%;min-width:0;height:24px;margin:0;padding-block:0;padding-inline:2px;
+  font-size:clamp(8px,2.55vw,11px);text-overflow:ellipsis;
  }
 }
 
@@ -1029,12 +1049,13 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
 #ngsMidiAllTracks2026 #ngArrange[data-desktop-arrange] .arrange-mobile-region-hint { display: none; }
 
 #ngsMidiAllTracks2026 #ngStepInterface[data-step-window] {
+  --sequencer-width: var(--step-window-width, 520px);
   position: fixed;
   z-index: 66;
   top: var(--step-window-top, 8px);
   left: var(--step-window-left, calc(50% - 210px));
   box-sizing: border-box;
-  width: min(var(--step-window-width, 420px), calc(100vw - 16px));
+  width: min(var(--sequencer-width), calc(100vw - 16px));
   height: min(var(--step-window-height, 86dvh), calc(100dvh - 16px));
   max-height: min(var(--step-window-height, 900px), calc(100dvh - 16px));
   display: grid;
@@ -1061,7 +1082,7 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
 }
 #ngsMidiAllTracks2026 #ngStepInterface[data-step-window] .step-window-title:active { cursor: grabbing; }
 #ngsMidiAllTracks2026 #ngStepInterface[data-step-window] #ngTrackViewport { padding: 6px; }
-#ngsMidiAllTracks2026 #ngStepInterface[data-step-window] #ngTracks { display: block; }
+#ngsMidiAllTracks2026 #ngStepInterface[data-step-window] #ngTracks:not([data-compact-step-layout]) { display:block; }
 #ngsMidiAllTracks2026 #ngStepInterface[data-step-window] .steps { grid-template-columns: repeat(8, minmax(0,1fr)); }
 #ngsMidiAllTracks2026 #ngStepInterface[data-step-window] .step { height: 27px; }
 #ngsMidiAllTracks2026 #ngStepInterface[data-step-window] .track-strip-head > .design-header-picker { flex: 1 1 110px; min-width: 0; }
@@ -1154,6 +1175,11 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
   width: auto;
   height: auto;
   max-height: none;
+}
+#ngsMidiAllTracks2026 #ngStepInterface[data-step-window][data-window-maximized] {
+  left: clamp(8px,var(--step-window-left,8px),max(8px,calc(100vw - var(--sequencer-width) - 8px)));
+  right: auto;
+  width: min(var(--sequencer-width),calc(100vw - 16px));
 }
 #ngsMidiAllTracks2026 [data-window-maximized] > .step-window-title { cursor: default; }
 #ngsMidiAllTracks2026 [data-window-maximized] .step-window-resize { display: none; }
@@ -1274,15 +1300,15 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
   gap: 4px;
 }
 #ngsMidiAllTracks2026 [data-studio-popup="slicer"] .design-draft-pads {
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,42px),1fr));
+  grid-template-columns: repeat(16,minmax(0,1fr));
   gap: 3px;
 }
 #ngsMidiAllTracks2026 [data-studio-popup="slicer"] .design-draft-pads button {
-  height: clamp(24px, 5.5cqh, 38px);
-  min-height: 0;
+  height: clamp(48px, 10cqh, 86px);
+  min-width: 0;
   padding: 2px;
-  gap: 0;
-  font-size: 10px;
+  gap: 2px;
+  font-size: 11px;
 }
 #ngsMidiAllTracks2026 :is([data-studio-popup="sample"],[data-studio-popup="slicer"]) :is(.design-wave-toolbar,.design-editor) {
   flex-wrap: wrap;
@@ -1290,6 +1316,7 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
   min-width: 0;
 }
 @container wave-editor (max-width: 540px) {
+  #ngsMidiAllTracks2026 [data-studio-popup="slicer"] .design-draft-pads button span { display: none; }
   #ngsMidiAllTracks2026 [data-studio-popup="slicer"] .desktop-slicer-step-card .steps {
     grid-template-columns: repeat(8, minmax(0, 1fr));
   }
@@ -1693,10 +1720,10 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
 #ngThemeDialog .theme-background-controls label { display: grid; min-width: 0; gap: 4px; }
 #ngThemeBackgroundFile { max-width: 100%; }
 #ngsMidiAllTracks2026[data-theme-photo][style] {
- background: var(--studio-bg-photo) center / cover no-repeat fixed, var(--design-bg) !important;
+ background: var(--studio-bg-photo) left top / auto repeat fixed, var(--design-bg) !important;
 }
 #ngsMidiAllTracks2026.desktop-studio[data-theme-photo] .design-shell {
-  background: var(--studio-bg-photo) center / cover no-repeat fixed, var(--design-bg);
+  background: var(--studio-bg-photo) left top / auto repeat fixed, var(--design-bg);
 }
 #ngsMidiAllTracks2026.desktop-studio[data-theme-photo] :is(.design-header,.design-subbar,.design-subbar .studio-views) {
   background: transparent;
@@ -1784,6 +1811,14 @@ body { margin: 0; padding: 0 !important; background: #0f0f0f !important; }
 }
 #ngsMidiAllTracks2026 #ngArrange[data-studio-popup="arrange"]:not([data-window-maximized]) .step-window-resize {
   display: block;
+  position: absolute;
+  z-index: 13;
+  touch-action: none;
+}
+#ngsMidiAllTracks2026 #ngArrange[data-studio-popup="arrange"] [data-step-resize="top"] {
+  inset: 0 8px auto;
+  height: 7px;
+  cursor: ns-resize;
 }
 #ngsMidiAllTracks2026 #ngMixer[data-studio-popup] .mixer-track-layout {
   grid-template-columns: clamp(154px, 18vw, 212px) minmax(0, 1fr);
@@ -1992,13 +2027,8 @@ html:has(#ngMixer[data-mobile-mixer]:not([hidden])) { overflow-anchor: none; }
   line-height: 1;
   white-space: nowrap;
 }
-#ngsMidiAllTracks2026 .compact-window-grip {
-  display: grid;
-  min-width: 18px;
-  min-height: 28px;
-  place-items: center;
-  color: var(--design-muted);
-  user-select: none;
+#ngsMidiAllTracks2026 [data-compact-window-controls]:not([data-window-maximized]) :is(.arrange-controls,.desktop-wave-track) {
+  cursor: grab;
   touch-action: none;
 }
 #ngsMidiAllTracks2026 :is(.desktop-editor-window,#ngStepInterface)[data-compact-window-controls] {
@@ -2013,8 +2043,28 @@ html:has(#ngMixer[data-mobile-mixer]:not([hidden])) { overflow-anchor: none; }
 #ngsMidiAllTracks2026 #ngMixer[data-compact-window-controls="overlay"] .mixer-track-layout {
   padding-inline-end: 114px;
 }
-#ngsMidiAllTracks2026 #ngStepInterface[data-compact-window-controls="overlay"][data-step-window] #ngTrackViewport {
-  padding-inline-end: 92px;
+#ngsMidiAllTracks2026 #ngStepInterface[data-compact-window-controls][data-step-window] {
+  grid-template-rows: 30px minmax(0,1fr);
+}
+#ngsMidiAllTracks2026 #ngStepInterface[data-compact-window-controls][data-step-window] > .step-window-title {
+  position: relative;
+  inset: auto;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 2px 6px;
+  background: var(--design-elevated);
+  border-bottom: 1px solid var(--design-border);
+}
+#ngsMidiAllTracks2026 #ngStepInterface[data-compact-window-controls][data-step-window] .step-window-title .btn {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
 }
 #ngsMidiAllTracks2026 #ngArrange[data-compact-window-controls="row"] .arrange-controls {
   position: relative;
@@ -2033,3 +2083,407 @@ html:has(#ngMixer[data-mobile-mixer]:not([hidden])) { overflow-anchor: none; }
   min-width: 0;
   max-width: 100%;
 }
+
+#ngsMidiAllTracks2026 #ngArrange[data-window-maximized] {
+  position: relative;
+  isolation: isolate;
+  z-index: 0;
+}
+#ngsMidiAllTracks2026 #ngArrange[data-window-maximized] > .arrange-window-toolbar {
+  top: var(--studio-shell-height, 98px);
+  z-index: 12;
+  background: var(--design-card);
+  background-clip: border-box;
+}
+#ngsMidiAllTracks2026 #ngArrange[data-window-maximized] #ngArrangeScroll {
+  z-index: 0;
+}
+#ngsMidiAllTracks2026 .arrange-max-height-edge { display: none; }
+#ngsMidiAllTracks2026 #ngArrange[data-window-maximized] > .arrange-max-height-edge {
+  position: absolute;
+  inset: auto 8px 0;
+  display: block;
+  height: 8px;
+  z-index: 13;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+#ngsMidiAllTracks2026 #ngMixer[data-mixer-spread] .mixer-stereo-out:has(.stereo-out-controls) {
+  flex-basis: 144px;
+  margin-inline-start: auto;
+}
+#ngsMidiAllTracks2026 .stereo-out-controls {
+  display: grid;
+  gap: 3px;
+}
+#ngsMidiAllTracks2026 .stereo-out-controls > .btn { white-space: nowrap; }
+#ngsMidiAllTracks2026 .stereo-out-eq {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 2px;
+}
+#ngsMidiAllTracks2026 .stereo-out-eq output { font-size: 10px; }
+
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) .mobile-step-toolbar{
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin:0 0 4px;
+}
+#ngsMidiAllTracks2026 .mobile-step-toolbar > *{
+ min-width:0;width:100%;height:24px;min-height:24px;padding:0 2px;margin:0;
+ font-size:clamp(8px,2.35vw,11px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#ngCompactSteps[aria-pressed="true"]{background:#304557;color:#edf4fa;border-color:#688398}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout]{
+ display:flex;flex-direction:column;gap:0;min-width:0;
+}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] > .track{display:contents}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] > .track > :not(.track-strip-head,.mobile-step-panel){display:none}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .track-strip-head{
+ display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr) minmax(28px,auto) 28px 28px;
+ min-width:0;gap:4px;align-items:center;padding:4px 5px;zoom:1;order:0;
+ border:1px solid #303030;border-bottom:0;border-radius:0;background:#171717;
+}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .keyboard-target > .track-strip-head{background:#212a25}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .track-strip-head > :is([data-mute],[data-solo],[data-track-midi-rec]){display:none}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .track-strip-head > *{grid-row:1;min-width:0;margin:0}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .trackname{grid-column:1}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .track-strip-head > :is(.design-header-picker,.design-track-source){grid-column:2}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .track-strip-head > [data-design-sample="edit"]{grid-column:3}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .design-header-volume{grid-column:4}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .mobile-step-pan{grid-column:5}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .track-strip-head .trackname{max-width:none;padding-inline:8px 3px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .trackname .dot{display:none}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .design-header-picker > .sample-choice-group{display:flex;min-width:0}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .design-header-picker [data-sample-nav]{display:grid;place-items:center}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .track > .track-strip-head > .value-wheel{
+ display:block;position:relative;box-sizing:border-box;width:25px;height:25px;min-width:25px;min-height:25px;max-width:25px;max-height:25px;aspect-ratio:1;margin:0 0 8px;padding:0;
+ justify-self:center;border:1px solid #454545;border-radius:50%;background:#303030;
+}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .track > .track-strip-head > .value-wheel > input{
+ position:absolute;inset:0;width:100%;height:100%;opacity:0;
+}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .track-strip-head .value-wheel::before{
+ content:'';display:block;position:absolute;width:2px;height:6px;top:3px;left:calc(50% - 1px);
+ background:#ddd;transform:rotate(var(--dial-angle,0deg));transform-origin:50% 9px;pointer-events:none;
+}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .track-strip-head .value-wheel b{display:none}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .track-strip-head .value-wheel::after{
+ content:'VOL';position:absolute;top:100%;left:0;width:100%;text-align:center;color:#ccc;font-size:8px;line-height:9px;pointer-events:none;
+}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .track-strip-head .mobile-step-pan::after{content:'PAN'}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .mobile-step-panel{display:none;order:1}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .keyboard-target > .mobile-step-panel{
+ display:block;padding:6px 2px 2px;border-top:1px solid #383838;background:#111;
+}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .mobile-step-panel .steps{
+ display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:1fr;gap:4px;margin:0 0 6px;
+}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .mobile-step-panel .step{
+ display:grid;align-content:center;justify-content:center;place-items:center;box-sizing:border-box;min-width:0;height:clamp(36px,10vw,52px);padding:0;line-height:1;
+ border:1px solid #485970;border-radius:6px;background:#26364b;color:#cbd8e8;text-align:center;
+}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .mobile-step-panel .step.on{background:#f5bd48;color:#211607;border-color:#f5d17a}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .mobile-step-panel .step.now{outline:2px solid #f5a623;outline-offset:-2px}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .mobile-step-bar{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .mobile-step-bar > .track-step-pages{
+ display:grid;grid-template-columns:24px minmax(0,1fr) 24px auto;gap:2px;margin:0;flex:0 1 204px;min-width:0;
+}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .mobile-step-bar [data-step-page="jump"]{grid-column:2;width:100%;text-align:center}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .mobile-step-bar .step-bar-edit{display:flex;gap:4px}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .mobile-step-bar :is([data-step-page="duplicate"],.step-page-label){display:none}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .mobile-step-bar .step-page-symbol{display:inline}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-compact-step-layout] .mobile-step-bar .btn{white-space:nowrap;min-width:26px}
+
+#ngsMidiAllTracks2026:is([data-design-editor="sample"],[data-design-editor="slicer"]) .mobile-step-toolbar{display:none}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .design-header-picker{grid-column:2;gap:2px}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .step-source-fallback > .design-track-source{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .step-source-replace{
+ display:grid;place-items:center;flex:0 0 19px;width:19px;max-width:19px;min-width:19px;padding:0;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .track-strip-head .sample-choice-group{overflow:hidden}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .track-strip-head [data-design-sample="edit"]{min-width:0;padding-inline:3px;font-size:10px}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-touch-step-layout]:has(.keyboard-target > .mobile-step-panel) {padding-bottom:158px}
+#ngsMidiAllTracks2026:not([data-design-editor="sample"]):not([data-design-editor="slicer"]) #ngTracks[data-touch-step-layout] .keyboard-target > .mobile-step-panel{
+ position:fixed;z-index:8;inset:auto auto var(--ng-dock-height,100px) 50%;transform:translateX(-50%);
+ width:calc(100% - 22px);max-height:min(45dvh,330px);overflow:auto;padding:6px;border:1px solid #383838;border-radius:8px;
+}
+#ngsMidiAllTracks2026 #ngNoteEditor {min-width:0;display:grid;gap:4px}
+#ngsMidiAllTracks2026 #ngNoteEditor .step-editor-row{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:nowrap}
+#ngsMidiAllTracks2026 #ngNoteEditor .step-editor-row > *{min-width:0;margin:0}
+#ngsMidiAllTracks2026 #ngNoteEditor .timing-controls{display:flex;flex-wrap:nowrap;gap:4px;width:100%;overflow-x:auto;white-space:nowrap}
+#ngsMidiAllTracks2026 #ngNoteEditor .timing-controls input{width:3.8em}
+#ngsMidiAllTracks2026 #ngNoteEditor .step-editor-values .compactfx{flex:1;display:flex;gap:4px;overflow:auto}
+#ngsMidiAllTracks2026 #ngNoteEditor .step-editor-values .compactfx > label{flex:1;min-width:42px}
+#ngsMidiAllTracks2026 #ngNoteEditor .step-editor-values .compactfx input{width:100%}
+#ngsMidiAllTracks2026 #ngNoteEditor .step-note-action .sub{display:none}
+#ngsMidiAllTracks2026 #ngNoteEditor .step-editor-tools{overflow-x:auto;white-space:nowrap}
+#ngsMidiAllTracks2026 #ngNoteEditor .step-editor-tools details[open]{white-space:normal}
+#ngsMidiAllTracks2026 #ngNoteEditor .step-editor-tools details > summary{cursor:pointer;white-space:nowrap}
+#ngsMidiAllTracks2026 #ngNoteEditor .step-editor-tools .row{flex-wrap:nowrap;overflow-x:auto;margin:0}
+#ngsMidiAllTracks2026 #ngNoteEditor .step-editor-keys > *{width:100%;min-width:0}
+#ngsMidiAllTracks2026 #ngNoteEditor .slice-step-keys{flex-wrap:nowrap;overflow-x:auto}
+#ngsMidiAllTracks2026 #ngNoteEditor .step-note-hint[hidden]{display:none}
+@media (any-pointer:coarse){
+ #ngsMidiAllTracks2026 #ngArrange:not([data-touch-marquee]) .arrange-region[aria-pressed="true"]{touch-action:pan-y}
+}
+@media (pointer:coarse) and (hover:none){
+ #ngsMidiAllTracks2026 #ngArrange .arrange-region .region-resize{display:none}
+}
+@media(max-width:650px),(max-width:950px) and (pointer:coarse){
+ #ngsMidiAllTracks2026 .arrange-track-row > .arrange-header:not([data-arr-info-open]) > :is([data-arr-action="mute"],[data-arr-action="solo"]){display:none}
+ #ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-group-header]{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) 19px;
+ }
+ #ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-group-header] > .arrange-track-name{padding-inline-end:0}
+ #ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-group-header] > [data-arr-automation]{
+  display:block;grid-area:2/1/3/3;justify-self:start;max-width:100%;font-size:9px;padding-inline:2px;
+ }
+ #ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-group-header] > [data-arr-action="toggle-group"]{
+  grid-area:2/3;align-self:center;justify-self:center;
+ }
+ #ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-group-header][data-arr-info-open] > [data-arr-action="mute"]{grid-area:3/1}
+ #ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-group-header][data-arr-info-open] > [data-arr-action="solo"]{grid-area:3/2}
+}
+
+
+#ngsMidiAllTracks2026 #ngStepInterface[data-step-window] #ngTracks[data-compact-step-layout] {
+ display:flex;flex-direction:column;align-items:stretch;
+}
+#ngsMidiAllTracks2026 #ngStepInterface[data-step-window] #ngTracks[data-compact-step-layout] .track-strip-head {
+ grid-template-columns:minmax(0,1.05fr) minmax(0,1.35fr) 42px 32px 32px;gap:6px;min-height:40px;
+}
+#ngsMidiAllTracks2026 #ngStepInterface[data-step-window] #ngTracks[data-compact-step-layout] .trackname {
+ max-width:none;width:100%;padding:0 3px 0 10px;font-size:12px;
+}
+#ngsMidiAllTracks2026 #ngStepInterface[data-step-window] #ngTracks[data-compact-step-layout] .track-strip-head [data-design-sample="edit"] {
+ width:100%;height:27px;
+}
+#ngsMidiAllTracks2026 #ngStepInterface[data-step-window] #ngTracks[data-compact-step-layout] .mobile-step-panel {
+ order:1;padding:7px 5px 5px;
+}
+#ngsMidiAllTracks2026 #ngStepInterface[data-step-window] #ngTracks[data-compact-step-layout] .mobile-step-panel .steps {
+ grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;
+}
+#ngsMidiAllTracks2026 #ngStepInterface[data-step-window] #ngTracks[data-compact-step-layout] .mobile-step-panel .step {
+ height:34px;align-content:center;justify-content:center;font-size:12px;
+}
+@container step-sequencer (max-width:360px) {
+ #ngsMidiAllTracks2026 #ngStepInterface[data-step-window] #ngTracks[data-compact-step-layout] .track-strip-head {
+  grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 32px 26px 26px;gap:3px;
+ }
+ #ngsMidiAllTracks2026 #ngStepInterface[data-step-window] #ngTracks[data-compact-step-layout] .trackname {font-size:10px}
+}
+
+
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] {
+ border:1px solid #383838;border-radius:9px;background:#161616;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .track-strip-head {
+ padding-inline:4px 6px;border-inline:0;background:#191919;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .track:first-child > .track-strip-head {
+ border-top:0;border-radius:8px 8px 0 0;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .keyboard-target > .track-strip-head {
+ background:#2a261f;box-shadow:inset 2px 0 #f5bd48;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .design-header-picker > .sample-choice-group{
+ width:100%;max-width:100%;align-items:center;gap:2px;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .design-header-picker .sample-choice-group > select{
+ flex:0 1 52%;width:52%;min-width:0;max-width:120px;margin:0;padding:0 2px;white-space:nowrap;text-overflow:ellipsis;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .track .design-header-picker .sample-choice-group > :is([data-sample-nav],.step-source-replace){
+ flex:0 0 14px;width:14px;min-width:14px;max-width:14px;height:24px;min-height:24px;
+ margin:0;padding:0;font-size:12px;border-radius:4px;line-height:1;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .track .design-header-picker .sample-choice-group > .step-source-replace{
+ flex-basis:17px;width:17px;min-width:17px;max-width:17px;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .mobile-step-bar > [data-step-edit-track],
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .mobile-step-bar select,
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .mobile-step-bar .step-bar-edit button {
+ height:28px;min-height:28px;margin:0;
+}
+
+
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .keyboard-target > .mobile-step-panel{
+ background:#172235;border-color:#3c4d61;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .mobile-step-panel .step:not(.on):nth-child(8n+5),
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .mobile-step-panel .step:not(.on):nth-child(8n+6),
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .mobile-step-panel .step:not(.on):nth-child(8n+7),
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .mobile-step-panel .step:not(.on):nth-child(8n+8){
+ background:#314359;border-color:#4c5c71;color:#d4deeb;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .mobile-step-panel .step{
+ border-width:1px;font-variant-numeric:tabular-nums;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .mobile-step-panel .step:focus-visible{
+ outline:2px solid #f2f6fa;outline-offset:1px;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .mobile-step-bar :is(.btn,select){
+ background:#28394e;border:1px solid #47586e;border-radius:6px;color:#d8e3f0;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .mobile-step-bar [data-step-page="add"]{
+ color:#a6dbc9;border-color:#548c86;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .mobile-step-bar [data-step-edit-track][aria-pressed="true"]{
+ color:#fff;background:#3b526b;
+}
+
+
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .mobile-step-bar .track-step-pages > :is([data-step-page="prev"],[data-step-page="next"]){
+ width:100%;min-width:0;padding:0;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .mobile-step-bar .step-bar-edit{
+ grid-column:4;gap:2px;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-compact-step-layout] .mobile-step-bar .step-bar-edit > button {
+ width:24px;min-width:24px;padding:0;
+}
+
+#ngsMidiAllTracks2026 .arrange-group-lane .drum-group-region{
+ pointer-events:none;background:#466557;border-color:#729281;color:#edf5ef;
+}
+#ngsMidiAllTracks2026 .arrange-group-lane [data-drum-roll]{pointer-events:auto;cursor:pointer;text-align:left}
+#ngsMidiAllTracks2026 .arrange-group-lane [data-drum-roll]:focus-visible{outline:2px solid #e0f7e9;outline-offset:-2px}
+#ngsMidiAllTracks2026 .arrange-group-lane .drum-group-region .region-label{
+ background:var(--region-fill,#304a3e);color:var(--region-ink,inherit);
+}
+@media (min-width:651px) and (hover:hover) and (pointer:fine){
+ #ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-drum-group] > :is([data-arr-settings],[data-arr-action="toggle-group"]){
+  box-sizing:border-box;justify-self:stretch;width:100%;height:23px;min-height:23px;
+  padding:1px 3px;background:#3f3f3f;color:#f3f3f3;border:1px solid #5d5d5d;border-radius:5px;
+ }
+ #ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-drum-group] > [data-arr-action="toggle-group"]{grid-area:2/6}
+ #ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-drum-group] > [data-arr-settings]{grid-area:1/6}
+ #ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-drum-group] > [data-arr-automation]{
+  grid-area:2/1/3/6;justify-self:start;
+ }
+}
+@media(max-width:650px),(max-width:950px) and (pointer:coarse){
+ #ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-drum-group] > [data-arr-automation]{display:none}
+ #ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-drum-group] > :is([data-arr-info],[data-arr-action="toggle-group"]){
+  box-sizing:border-box;display:grid;place-items:center;justify-self:center;align-self:center;
+  width:19px;height:19px;min-width:19px;min-height:19px;line-height:1;padding:0;border-radius:50%;
+ }
+ #ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-drum-group] > [data-arr-info]{grid-area:1/3}
+ #ngsMidiAllTracks2026 .arrange-track-row > .arrange-header[data-drum-group] > [data-arr-action="toggle-group"]{grid-area:2/3}
+}
+
+
+#ngsMidiAllTracks2026 #ngNoteEditor .step-editor-generate{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0;
+}
+#ngsMidiAllTracks2026 #ngNoteEditor > .step-random-options {
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0;margin:0;
+}
+#ngsMidiAllTracks2026 #ngNoteEditor > .step-random-options label {display:grid;gap:3px;min-width:0}
+#ngsMidiAllTracks2026 #ngNoteEditor > .step-random-options select {
+ box-sizing:border-box;width:100%;min-width:0;min-height:28px;overflow:hidden;text-overflow:ellipsis;
+}
+#ngsMidiAllTracks2026 #ngNoteEditor > .step-random-options select:disabled {color:inherit;opacity:1}
+#ngsMidiAllTracks2026 #ngNoteEditor .step-editor-generate > .btn {
+ width:100%;min-width:0;min-height:32px;padding:4px 5px;margin:0;
+ border:1px solid #e8ac40;border-radius:6px;background:#f5bd48;color:#261807;
+ font-size:11px;font-weight:750;line-height:1.15;white-space:normal;
+}
+#ngsMidiAllTracks2026 #ngNoteEditor .step-editor-generate > .btn:only-child {grid-column:1/-1}
+#ngsMidiAllTracks2026 #ngNoteEditor .step-editor-generate > .btn:hover {background:#ffd36d}
+
+#ngsMidiAllTracks2026 #ngStepInterface[data-step-window]:has(#ngTracks[data-classic-step-layout]) {
+ --sequencer-width:var(--classic-step-window-width,840px);
+}
+#ngsMidiAllTracks2026 #ngStepInterface[data-step-window]:not([data-window-maximized]):has(#ngTracks[data-classic-step-layout]) {
+ height:min(var(--classic-step-window-height,86dvh),calc(100dvh - 16px));
+ max-height:min(var(--classic-step-window-height,900px),calc(100dvh - 16px));
+ background:#101723;border-color:#354256;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-classic-step-layout] {
+ display:block;container:classic-sequencer / inline-size;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-classic-step-layout] > .track {
+ margin:0 0 7px;padding:5px;min-width:0;background:#192233;color:#edf2fc;
+ border:1px solid #303e54;border-radius:7px;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-classic-step-layout] > .track.keyboard-target {
+ outline:none;border-color:#398670;box-shadow:inset 0 0 0 1px #39867033;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-classic-step-layout] > .track > .track-strip-head {
+ display:flex;gap:4px;min-width:0;min-height:28px;flex-wrap:nowrap;margin:0 0 5px;
+ padding:0;background:transparent;border:0;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-classic-step-layout] .track-strip-head > .trackname {
+ order:0;flex:0 1 auto;min-width:32px;max-width:clamp(68px,18cqw,145px);padding:4px;text-align:left;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-classic-step-layout] .trackname .dot {
+ display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:2px;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-classic-step-layout] .track-strip-head > .design-header-picker {
+ order:0;flex:0 1 185px;max-width:185px;min-width:0;overflow:hidden;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-classic-step-layout] .track-strip-head > .design-track-source {
+ order:0;min-width:0;max-width:185px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-classic-step-layout] .sample-choice-group {
+ grid-template-columns:minmax(0,1fr) repeat(2,20px);gap:3px;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-classic-step-layout] .classic-step-track-actions {
+ display:flex;align-items:center;flex:none;gap:3px;margin-inline-start:auto;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-classic-step-layout] .classic-step-track-actions > .value-wheel {
+ display:grid;flex:0 0 27px;width:27px;min-width:27px;height:27px;margin:0;
+ padding-top:3px;border-radius:50%;background:#25364a;border-color:#435875;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-classic-step-layout] .classic-step-track-actions .value-wheel::before {
+ top:3px;height:5px;transform-origin:center 10px;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-classic-step-layout] .classic-step-track-actions .value-wheel b {font-size:8px}
+#ngsMidiAllTracks2026 #ngStepInterface #ngTracks[data-classic-step-layout] .track :is(.btn,select) {
+ min-height:23px;height:23px;min-width:0;padding:2px 5px;border:1px solid #28374c;
+ border-radius:5px;background:#202b3c;color:#e3ebf7;font-size:10px;line-height:1;white-space:nowrap;
+}
+#ngsMidiAllTracks2026 #ngStepInterface #ngTracks[data-classic-step-layout] .track .classic-step-track-actions > .btn {
+ width:23px;padding:0;
+}
+#ngsMidiAllTracks2026 #ngStepInterface #ngTracks[data-classic-step-layout] .track .track-midi-rec {
+ background:#e96d7b;border-color:#f28a95;color:#23101a;
+}
+#ngsMidiAllTracks2026 #ngStepInterface #ngTracks[data-classic-step-layout] .track .btn:is([aria-pressed="true"],[aria-expanded="true"]) {
+ background:#f5a623;color:#21160a;border-color:#f5be58;
+}
+#ngsMidiAllTracks2026 #ngStepInterface #ngTracks[data-classic-step-layout] .track > .design-sample-toolbar {
+ display:flex;flex-wrap:nowrap;gap:3px;margin:0 0 4px;padding:3px;
+ min-width:0;background:#172132;border:1px solid #243449;border-radius:6px;
+}
+#ngsMidiAllTracks2026 #ngStepInterface #ngTracks[data-classic-step-layout] .design-sample-toolbar > .btn {
+ flex:0 0 auto;width:auto;
+}
+#ngsMidiAllTracks2026 #ngStepInterface #ngTracks[data-classic-step-layout] .design-sample-toolbar > .design-sample-name {
+ display:block;margin-inline-start:auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#9eafc6;
+}
+#ngsMidiAllTracks2026 #ngStepInterface #ngTracks[data-classic-step-layout] .track > .steps {
+ display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;margin:0;padding:0;
+}
+#ngsMidiAllTracks2026 #ngStepInterface #ngTracks[data-classic-step-layout] .steps > .step {
+ display:grid;place-items:center;height:32px;min-width:0;padding:0;border:1px solid #29394d;
+ border-radius:4px;background:#1d2839;color:#b8c9df;font-size:10px;line-height:1;
+}
+#ngsMidiAllTracks2026 #ngStepInterface #ngTracks[data-classic-step-layout] .steps > .step:nth-child(4n+1) {
+ border-inline-start-color:#4a6078;
+}
+#ngsMidiAllTracks2026 #ngStepInterface #ngTracks[data-classic-step-layout] .steps > .step.on {
+ background:#f5a623;border-color:#f5be58;color:#2b1b07;
+}
+#ngsMidiAllTracks2026 #ngStepInterface #ngTracks[data-classic-step-layout] .steps > .step:is(.now,.selected) {
+ outline:2px solid #fff;outline-offset:-2px;
+}
+#ngsMidiAllTracks2026 #ngTracks[data-classic-step-layout] .track > :is(.track-wave-panel,.sampleEdit):not([open]) {display:none}
+@container classic-sequencer (max-width:540px) {
+ #ngsMidiAllTracks2026 #ngStepInterface #ngTracks[data-classic-step-layout] .track > .steps {
+  grid-template-columns:repeat(8,minmax(0,1fr));
+ }
+ #ngsMidiAllTracks2026 #ngStepInterface #ngTracks[data-classic-step-layout] .steps > .step {height:34px}
+}
+#ngsMidiAllTracks2026 #ngTracks[data-classic-step-layout][data-touch-step-layout] {padding-bottom:0}
