@@ -4,14 +4,31 @@ const { readFileSync, writeFileSync } = require('node:fs');
 const { createInterface } = require('node:readline');
 const { resolve, join, sep } = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { studioRenderer } = require('./studio-renderer.cjs');
+const { browserHost } = require('./browser-host.cjs');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'niemi', privileges: {
   standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true,
 } }]);
 
-const commands = new Set(['scan', 'open', 'close', 'editor', 'state', 'process']);
+const commands = new Set(['scan', 'open', 'close', 'editor', 'state', 'programs', 'setProgram', 'process']);
 const pending = new Map();
 let host = null;
+let browserService;
+let studioDirectory;
+
+function studioRequest(command, args) {
+  return request(command, command === 'scan' ? { folders: pluginFolders() } : args);
+}
+
+async function openBrowserHost() {
+  if (!browserService) {
+    browserService = browserHost(studioDirectory, studioRequest);
+    browserService.catch(() => { browserService = undefined; });
+  }
+  const service = await browserService;
+  await shell.openExternal(service.url());
+}
 let serial = 0;
 const MAX_PLUGIN_FOLDERS = 16;
 function pluginFoldersFile() { return join(app.getPath('userData'), 'plugin-folders.json'); }
@@ -48,6 +65,15 @@ function startHost() {
     fail(new Error('플러그인 호스트가 종료되었습니다 (' + (signal || code) + ')' + (detail ? ' · ' + detail : '')));
   });
   createInterface({ input: proc.stdout }).on('line', line => {
+    if (line.startsWith('NIEMI_KEY ')) {
+      try {
+        const key = JSON.parse(line.slice(10));
+        if (key.instance.startsWith('web-')) browserService?.then(service => service.key(key), () => {});
+        else for (const window of BrowserWindow.getAllWindows())
+          if (window.webContents.getURL().startsWith('niemi://studio/')) window.webContents.send('niemi:plugin-key', key);
+      } catch {}
+      return;
+    }
     if (!line.startsWith('NIEMI ')) return;
     let reply;
     try { reply = JSON.parse(line.slice(6)); } catch { return; }
@@ -124,6 +150,18 @@ function installDesktopMenu() {
       click(_item, window) {
         addPluginFolder(window).catch(error => dialog.showErrorBox('VST3 폴더 추가 실패', error.message));
       },
+    }, {
+      label: '브라우저용 플러그인 호스트 열기…',
+      click() {
+        openBrowserHost().catch(error => dialog.showErrorBox('브라우저 호스트 시작 실패', error.message));
+      },
+    }] },
+    { label: '옵션', submenu: [{
+      label: '드라이버 및 레이턴시 설정…',
+      click(_item, window) {
+        if (!window || !window.webContents.getURL().startsWith('niemi://studio/')) return;
+        window.webContents.executeJavaScript("window.dispatchEvent(new Event('niemi:audio-options'))").catch(console.warn);
+      },
     }] },
     { role: 'viewMenu', label: '보기' },
     { role: 'windowMenu', label: '창' },
@@ -144,9 +182,12 @@ function createWindow() {
 
 app.whenReady().then(() => {
   const directory = resolve(app.isPackaged ? join(process.resourcesPath, 'studio') : join(__dirname, '..', 'dist'));
+  studioDirectory = directory;
+  const renderer = studioRenderer(directory);
   protocol.handle('niemi', async request => {
     const url = new URL(request.url);
     if (url.hostname !== 'studio') return new Response(null, { status: 404 });
+    if (url.pathname === '/index.html') return new Response(renderer, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     const file = resolve(directory, '.' + decodeURIComponent(url.pathname));
     if (!file.startsWith(directory + sep)) return new Response(null, { status: 404 });
     return net.fetch(pathToFileURL(file).href);
@@ -164,10 +205,13 @@ app.whenReady().then(() => {
     if (event.senderFrame !== event.sender.mainFrame || !event.senderFrame.url.startsWith('niemi://studio/')) {
       throw new Error('허용되지 않은 플러그인 요청입니다.');
     }
-    return request(command, command === 'scan' ? { folders: pluginFolders() } : args);
+    return studioRequest(command, args);
   });
   if (process.platform === 'win32' || process.platform === 'darwin') installDesktopMenu();
   createWindow();
+  if (process.argv.includes('--plugin-host')) {
+    openBrowserHost().catch(error => { dialog.showErrorBox('브라우저 호스트 시작 실패', error.message); app.quit(); });
+  }
 });
 app.on('window-all-closed', () => app.quit());
-app.on('before-quit', () => host?.kill());
+app.on('before-quit', () => { browserService?.then(service => service.close(), () => {}); host?.kill(); });

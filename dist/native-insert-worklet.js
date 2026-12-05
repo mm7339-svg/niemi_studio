@@ -1,14 +1,15 @@
 /* global AudioWorkletProcessor, registerProcessor */
 const blockFrames = 512;
-const lookaheadBlocks = 4;
 
 class NativeInsert extends AudioWorkletProcessor {
   static get parameterDescriptors() {
     return [{ name: 'mix', defaultValue: 1, minValue: 0, maxValue: 1, automationRate: 'k-rate' }];
   }
 
-  constructor() {
+  constructor(options) {
     super();
+    const lookahead = options?.processorOptions?.lookaheadBlocks;
+    this.lookahead = [2, 4, 8].includes(lookahead) ? lookahead : 4;
     this.sequence = 0;
     this.position = 0;
     this.input = new Float32Array(2 * blockFrames);
@@ -28,7 +29,7 @@ class NativeInsert extends AudioWorkletProcessor {
         this.midi.push(event);
         return;
       }
-      if (data.sequence >= this.sequence - lookaheadBlocks && data.audio?.length === 2 * blockFrames) {
+      if (data.sequence >= this.sequence - this.lookahead && data.audio?.length === 2 * blockFrames) {
         this.wet.set(data.sequence, data.audio);
       }
     };
@@ -39,7 +40,7 @@ class NativeInsert extends AudioWorkletProcessor {
     const output = outputs[0];
     if (!output?.length) return true;
     for (let frame = 0; frame < output[0].length; frame++) {
-      const key = this.sequence - lookaheadBlocks;
+      const key = this.sequence - this.lookahead;
       const dry = this.dry.get(key);
       if (this.position === 0) {
         this.currentWet = this.wet.get(key) ?? null;

@@ -1,6 +1,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <iostream>
@@ -33,22 +34,94 @@ juce::MemoryBlock decode(const juce::String& input)
     return stream.getMemoryBlock();
 }
 
-class EditorWindow final : public juce::DocumentWindow
+void writeLine(const char* prefix, const juce::var& value)
+{
+    static std::mutex outputMutex;
+    const std::scoped_lock lock(outputMutex);
+    std::cout << prefix << juce::JSON::toString(value, true).toStdString() << '\n' << std::flush;
+}
+
+class EditorContent final : public juce::Component
 {
 public:
-    explicit EditorWindow(juce::AudioPluginInstance& plugin)
-        : DocumentWindow(plugin.getName(), juce::Colours::darkgrey, closeButton)
+    explicit EditorContent(juce::AudioProcessorEditor* pluginEditor) : editor(pluginEditor)
+    {
+        addAndMakeVisible(*editor);
+        addAndMakeVisible(typing);
+        typing.setToggleState(true, juce::dontSendNotification);
+        setSize(std::max(190, editor->getWidth()), editor->getHeight() + 28);
+    }
+
+    void resized() override
+    {
+        auto area = getLocalBounds();
+        typing.setBounds(area.removeFromTop(28).reduced(8, 0));
+        editor->setBounds(area);
+    }
+
+    std::unique_ptr<juce::AudioProcessorEditor> editor;
+    juce::ToggleButton typing { "Keyboard plays instrument" };
+};
+
+class EditorWindow final : public juce::DocumentWindow, private juce::Timer
+{
+public:
+    EditorWindow(juce::AudioPluginInstance& plugin, juce::String key, bool instrument)
+        : DocumentWindow(plugin.getName(), juce::Colours::darkgrey, closeButton),
+          instance(std::move(key))
     {
         setUsingNativeTitleBar(true);
         auto* editor = plugin.createEditorIfNeeded();
         if (editor == nullptr)
             editor = new juce::GenericAudioProcessorEditor(plugin);
-        setContentOwned(editor, true);
-        setResizable(editor->isResizable(), false);
+        const bool resizable = editor->isResizable();
+        if (instrument) {
+            content = new EditorContent(editor);
+            setContentOwned(content, true);
+            startTimerHz(90);
+        } else {
+            setContentOwned(editor, true);
+        }
+        setResizable(resizable, false);
         centreWithSize(getWidth(), getHeight());
     }
 
-    void closeButtonPressed() override { setVisible(false); }
+    ~EditorWindow() override { stopTimer(); releaseKeys(); }
+    void closeButtonPressed() override { releaseKeys(); setVisible(false); }
+
+private:
+    static constexpr std::array<char, 19> padKeys {
+        'Q','2','W','3','E','R','5','T','6','Y','7','U','I','9','O','0','P','`','1'
+    };
+    void send(std::size_t index, bool pressed)
+    {
+        writeLine("NIEMI_KEY ", object({{"instance", instance},
+            {"key", juce::String::charToString(static_cast<juce::juce_wchar>(padKeys[index]))}, {"down", pressed}}));
+    }
+    void releaseKeys()
+    {
+        for (std::size_t i = 0; i < held.size(); ++i) {
+            if (held[i]) send(i, false);
+            held[i] = false;
+        }
+    }
+    void timerCallback() override
+    {
+        const auto mods = juce::ModifierKeys::getCurrentModifiersRealtime();
+        if (!isVisible() || !isActiveWindow() || !content->typing.getToggleState()
+            || mods.isCtrlDown() || mods.isCommandDown() || mods.isAltDown()) {
+            releaseKeys();
+            return;
+        }
+        for (std::size_t i = 0; i < held.size(); ++i) {
+            const bool down = juce::KeyPress::isKeyCurrentlyDown(padKeys[i]);
+            if (down != held[i]) send(i, down);
+            held[i] = down;
+        }
+    }
+    const juce::String instance;
+    EditorContent* content = nullptr;
+    std::array<bool, padKeys.size()> held {};
 };
 
 class Host
@@ -86,6 +159,28 @@ public:
             throw std::runtime_error("Plugin instance is unavailable");
 
         auto& entry = found->second;
+        if (command == "programs") {
+            juce::Array<juce::var> items;
+            const int count = std::clamp(entry.plugin->getNumPrograms(), 0, 4096);
+            for (int i = 0; i < count; ++i) {
+                auto name = entry.plugin->getProgramName(i);
+                if (name.isEmpty())
+                    name = "Preset " + juce::String(i + 1);
+                items.add(object({{"index", i}, {"name", name}}));
+            }
+            return object({{"current", entry.plugin->getCurrentProgram()}, {"items", items}});
+        }
+        if (command == "setProgram") {
+            const int program = static_cast<int>(args.getProperty("program", -1));
+            if (program < 0 || program >= entry.plugin->getNumPrograms() || program >= 4096)
+                throw std::runtime_error("Invalid plug-in preset");
+            entry.plugin->setCurrentProgram(program);
+            juce::MemoryBlock state;
+            entry.plugin->getStateInformation(state);
+            if (state.getSize() > stateLimit)
+                throw std::runtime_error("Plug-in preset state exceeds 8 MiB");
+            return juce::Base64::toBase64(state.getData(), state.getSize());
+        }
         if (command == "state") {
             juce::MemoryBlock state;
             entry.plugin->getStateInformation(state);
@@ -96,7 +191,7 @@ public:
         }
         if (command == "editor") {
             if (entry.editor == nullptr)
-                entry.editor = std::make_unique<EditorWindow>(*entry.plugin);
+                entry.editor = std::make_unique<EditorWindow>(*entry.plugin, key, entry.instrument);
            #if JUCE_MAC
             juce::Process::makeForegroundProcess();
            #endif
@@ -146,6 +241,7 @@ public:
 
 private:
     struct Entry {
+        bool instrument = false;
         std::unique_ptr<juce::AudioPluginInstance> plugin;
         std::unique_ptr<EditorWindow> editor;
         ~Entry() {
@@ -229,7 +325,9 @@ private:
         const int latency = plugin->getLatencySamples();
         const std::scoped_lock lock(instancesMutex);
         instances.erase(key);
-        instances.try_emplace(key).first->second.plugin = std::move(plugin);
+        auto& entry = instances.try_emplace(key).first->second;
+        entry.instrument = instrument;
+        entry.plugin = std::move(plugin);
         return object({{"latency", latency}});
     }
 
@@ -251,9 +349,7 @@ void respond(Host& host, const juce::var& message)
     } catch (const std::exception& error) {
         reply = object({{"id", id}, {"error", juce::String(error.what())}});
     }
-    static std::mutex outputMutex;
-    const std::scoped_lock lock(outputMutex);
-    std::cout << "NIEMI " << juce::JSON::toString(reply, true).toStdString() << '\n' << std::flush;
+    writeLine("NIEMI ", reply);
 }
 } // namespace
 

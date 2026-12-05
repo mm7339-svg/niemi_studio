@@ -11,6 +11,91 @@
   let scanPromise;
 
   const request = (command, args) => bridge.request(command, args);
+  const audioKey = 'niemi-native-audio-options';
+  let activeContext;
+  function audioOptions() {
+    try { return JSON.parse(localStorage.getItem(audioKey)) ?? {}; } catch { return {}; }
+  }
+  function lookahead() {
+    const blocks = audioOptions().blocks;
+    return [2, 4, 8].includes(blocks) ? blocks : 4;
+  }
+  function latencyHint() {
+    return lookahead() === 2 ? 'interactive' : lookahead() === 8 ? 'playback' : 'interactive';
+  }
+  function useAudioContext(context) {
+    activeContext = context;
+    const sink = audioOptions().sink;
+    if (sink && typeof context.setSinkId === 'function')
+      context.setSinkId(sink).catch(error => console.warn('Audio output:', error.message));
+  }
+
+  async function showAudioOptions(root) {
+    if (document.getElementById('ngNativeAudioOptions')) return;
+    const dialog = document.createElement('dialog');
+    dialog.id = 'ngNativeAudioOptions';
+    dialog.className = 'native-insert-picker';
+    dialog.innerHTML = '<form method="dialog"><h2>오디오 드라이버 및 레이턴시</h2><p data-driver></p><label>출력 장치 <select data-output></select></label><label>플러그인 버퍼 <select data-buffer></select></label><p class="sub">버퍼 설정은 페이지를 다시 열면 적용됩니다.</p><p role="status"></p><div class="row"><button class="btn" type="button" data-apply>적용</button><button class="btn">닫기</button></div></form>';
+    const saved = audioOptions();
+    const outputs = dialog.querySelector('[data-output]');
+    const buffer = dialog.querySelector('[data-buffer]');
+    const status = dialog.querySelector('[role="status"]');
+    const apply = dialog.querySelector('[data-apply]');
+    const canChoose = typeof globalThis.AudioContext?.prototype.setSinkId === 'function';
+    dialog.querySelector('[data-driver]').textContent = '오디오 백엔드 · ' + (/mac/i.test(navigator.platform) ? 'Core Audio' : 'Windows 시스템 오디오');
+    outputs.replaceChildren(new Option('시스템 기본 출력', ''));
+    outputs.disabled = !canChoose;
+    if (!canChoose) status.textContent = '이 브라우저의 출력 장치는 운영체제에서 변경할 수 있습니다.';
+    for (const blocks of [2, 4, 8]) {
+      const frames = 512 * blocks;
+      const ms = Math.round(1000 * frames / (activeContext?.sampleRate ?? 48000));
+      buffer.add(new Option(frames + ' 샘플 · 약 ' + ms + ' ms', String(blocks)));
+    }
+    buffer.value = String(lookahead());
+    apply.onclick = async () => {
+      apply.disabled = true;
+      try {
+        const sink = canChoose ? outputs.value : saved.sink ?? '';
+        if (canChoose && activeContext && activeContext.state !== 'closed' && typeof activeContext.setSinkId === 'function')
+          await activeContext.setSinkId(sink);
+        localStorage.setItem(audioKey, JSON.stringify({ sink, blocks: Number(buffer.value) }));
+        dialog.close();
+      } catch (error) {
+        status.textContent = '오디오 설정 · ' + error.message;
+        apply.disabled = false;
+      }
+    };
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    root.append(dialog);
+    dialog.showModal();
+    if (!canChoose) return;
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const available = devices.filter(device => device.kind === 'audiooutput' && device.deviceId && device.deviceId !== 'default');
+      available.forEach((device, index) => outputs.add(new Option(device.label || '출력 장치 ' + (index + 1), device.deviceId)));
+      outputs.value = available.some(device => device.deviceId === saved.sink) ? saved.sink : '';
+    } catch (error) {
+      status.textContent = '출력 장치를 읽을 수 없습니다 · ' + error.message;
+    }
+  }
+
+  async function activeInstrument(connection) {
+    if (!connection) throw new Error('플러그인 호스트에 연결할 수 없습니다.');
+    await connection.ready;
+    if (connection.disposed || !connection.node) throw new Error('플러그인을 열 수 없습니다.');
+    return connection.id;
+  }
+
+  async function programs(connection) {
+    return request('programs', { instance: await activeInstrument(connection) });
+  }
+
+  async function setProgram(connection, program) {
+    const instance = await activeInstrument(connection);
+    const state = await request('setProgram', { instance, program });
+    if (!connection.disposed) connection.slot.native.state = state;
+  }
+
   const prepare = context => {
     if (!installed.has(context)) installed.set(context, context.audioWorklet.addModule('./native-insert-worklet.js'));
     return installed.get(context);
@@ -62,14 +147,16 @@
         if (connection.disposed) return;
         await request('open', { instance: connection.id, plugin: info.id, state: info.state, rate: context.sampleRate, instrument: slot.instrument === true });
         if (connection.disposed) return;
+        const bufferBlocks = lookahead();
         const node = new AudioWorkletNode(context, 'niemi-native-insert', {
           numberOfInputs: slot.instrument ? 0 : 1, numberOfOutputs: 1,
           outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit',
+          processorOptions: { lookaheadBlocks: bufferBlocks },
         });
         connection.node = node;
         node.parameters.get('mix').value = slot.mix / 100;
         node.port.onmessage = async ({ data }) => {
-          if (connection.disposed || connection.busy >= 4) return;
+          if (connection.disposed || connection.busy >= bufferBlocks) return;
           connection.busy++;
           try {
             const reply = await request('process', { instance: connection.id, audio: encode(data.audio), midi: data.midi });
@@ -101,6 +188,16 @@
       connection.output.gain.setTargetAtTime(slot.on && slot.mix > 0 ? 1 : 0, context.currentTime, .01);
     }
     return connection;
+  }
+
+  function onInstrumentKey(handler) {
+    bridge.onKey?.(event => {
+      for (const [track, { connection }] of instruments) {
+        if (connection.id !== event.instance || connection.disposed) continue;
+        handler(track, event);
+        break;
+      }
+    });
   }
 
   function instrument(track, context, destination, onError) {
@@ -185,5 +282,5 @@
     await Promise.allSettled(Array.from(edited, readState));
   }
 
-  window.niemiDesktopInserts = Object.freeze({ list, configure, disconnect, openEditor, flush, instrument, playInstrument, sendInstrumentMidi, syncInstruments, stopInstruments });
+  window.niemiDesktopInserts = Object.freeze({ list, onInstrumentKey, programs, setProgram, latencyHint, useAudioContext, showAudioOptions, configure, disconnect, openEditor, flush, instrument, playInstrument, sendInstrumentMidi, syncInstruments, stopInstruments });
 })();
