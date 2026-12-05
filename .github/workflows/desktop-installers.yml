@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.windows_only && '[{"runner":"windows-2022","platform":"windows-x64","extension":"exe"}]' || '[{"runner":"windows-2022","platform":"windows-x64","extension":"exe"},{"runner":"macos-15","platform":"mac-arm64","extension":"dmg"},{"runner":"macos-15-intel","platform":"mac-x64","extension":"dmg"}]') }}
+        include: ${{ fromJSON((inputs.windows_only || github.event.head_commit.message == 'Build signed Windows installer') && '[{"runner":"windows-2022","platform":"windows-x64","extension":"exe"}]' || '[{"runner":"windows-2022","platform":"windows-x64","extension":"exe"},{"runner":"macos-15","platform":"mac-arm64","extension":"dmg"},{"runner":"macos-15-intel","platform":"mac-x64","extension":"dmg"}]') }}
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -42,21 +42,25 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: desktop/package-lock.json
-      - run: npm ci
       - name: Select signing mode
         id: signing
         shell: bash
         env:
-          REQUIRE_SIGNED: ${{ inputs.signed }}
+          REQUIRE_SIGNED: ${{ inputs.signed || github.event.head_commit.message == 'Build signed Windows installer' }}
           SIGN_WHEN_AVAILABLE: ${{ inputs.sign_when_available }}
           SIGNING_AVAILABLE: ${{ (runner.os == 'Windows' && secrets.WIN_CSC_LINK != '' && secrets.WIN_CSC_KEY_PASSWORD != '') || (runner.os == 'macOS' && secrets.MAC_CSC_LINK != '' && secrets.MAC_CSC_KEY_PASSWORD != '' && secrets.APPLE_ID != '' && secrets.APPLE_APP_SPECIFIC_PASSWORD != '' && secrets.APPLE_TEAM_ID != '') }}
         run: |
+          if [[ "$REQUIRE_SIGNED" == true && "$SIGNING_AVAILABLE" != true ]]; then
+            echo "::error::Required code-signing credentials are missing for this platform."
+            exit 1
+          fi
           mode=unsigned
           if [[ "$REQUIRE_SIGNED" == true || ( "$SIGN_WHEN_AVAILABLE" == true && "$SIGNING_AVAILABLE" == true ) ]]; then
             mode=signed
           fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "Installer signing mode: $mode" >> "$GITHUB_STEP_SUMMARY"
+      - run: npm ci
       - name: Package signed installer
         if: steps.signing.outputs.mode == 'signed'
         run: npm run package:signed
