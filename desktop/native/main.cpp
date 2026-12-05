@@ -93,8 +93,8 @@ public:
     void closeButtonPressed() override { releaseKeys(); setVisible(false); }
 
 private:
-    static constexpr std::array<char, 19> padKeys {
-        'Q','2','W','3','E','R','5','T','6','Y','7','U','I','9','O','0','P','`','1'
+    static constexpr std::array<char, 20> padKeys {
+        'Q','2','W','3','E','R','5','T','6','Y','7','U','I','9','O','0','P','`','1',' '
     };
     void send(std::size_t index, bool pressed)
     {
@@ -111,17 +111,19 @@ private:
     void timerCallback() override
     {
         const auto mods = juce::ModifierKeys::getCurrentModifiersRealtime();
-        if (!isVisible() || !isActiveWindow() || !content->typing.getToggleState()
+        if (!isVisible() || !isActiveWindow()
             || mods.isCtrlDown() || mods.isCommandDown() || mods.isAltDown()) {
             releaseKeys();
             return;
         }
         for (std::size_t i = 0; i < held.size(); ++i) {
            #if JUCE_MAC
-            const bool down = macTypingKeyDown(padKeys[i]);
+            const bool pressed = macTypingKeyDown(padKeys[i]);
            #else
-            const bool down = juce::KeyPress::isKeyCurrentlyDown(padKeys[i]);
+            const bool pressed = juce::KeyPress::isKeyCurrentlyDown(padKeys[i]);
            #endif
+            const bool transport = padKeys[i] == ' ';
+            const bool down = pressed && (transport || content->typing.getToggleState());
             if (down != held[i]) send(i, down);
             held[i] = down;
         }

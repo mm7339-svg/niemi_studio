@@ -61,6 +61,10 @@ function studioRenderer(directory, companion = false) {
   const padRelease = "window.addEventListener('keyup',e=>releaseKeyboardPad(e.code));";
   html = replaceOnce(html, padRelease, `${padRelease}
 desktopInserts?.onInstrumentKey((track,event)=>{
+ if(event.key===' '){
+  if(event.down&&!openingProject&&root.isConnected&&tr(track.id)===track)void togglePlayback();
+  return;
+ }
  const holdKey='native-'+event.instance+'-'+event.key;
  if(!event.down){releaseKeyboardPad(holdKey);return}
  if(tr(track.id)!==track||keyboardHolds.has(holdKey))return;
