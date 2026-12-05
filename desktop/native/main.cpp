@@ -18,7 +18,7 @@ bool macTypingKeyDown(char key);
 #endif
 
 namespace {
-constexpr int blockSize = 512;
+constexpr int defaultBlockSize = 512;
 constexpr std::size_t stateLimit = 8 * 1024 * 1024;
 
 juce::var object(std::initializer_list<std::pair<const char*, juce::var>> values)
@@ -207,6 +207,7 @@ public:
             return true;
         }
         if (command == "process") {
+            const int blockSize = entry.blockSize;
             const auto input = decode(args.getProperty("audio", {}).toString());
             if (input.getSize() != sizeof(float) * 2 * blockSize)
                 throw std::runtime_error("Invalid stereo audio block");
@@ -249,6 +250,7 @@ public:
 private:
     struct Entry {
         bool instrument = false;
+        int blockSize = defaultBlockSize;
         std::unique_ptr<juce::AudioPluginInstance> plugin;
         std::unique_ptr<EditorWindow> editor;
         ~Entry() {
@@ -297,6 +299,9 @@ private:
     {
         const auto id = args.getProperty("plugin", {}).toString();
         const auto rate = static_cast<double>(args.getProperty("rate", 48000));
+        const auto blockSize = static_cast<int>(args.getProperty("blockSize", defaultBlockSize));
+        if (blockSize != 64 && blockSize != 128 && blockSize != 256 && blockSize != 512)
+            throw std::runtime_error("Unsupported plug-in block size");
         if (!std::isfinite(rate) || rate < 8000 || rate > 192000)
             throw std::runtime_error("Unsupported sample rate");
         scan(false, args.getProperty("folders", {}));
@@ -334,8 +339,9 @@ private:
         instances.erase(key);
         auto& entry = instances.try_emplace(key).first->second;
         entry.instrument = instrument;
+        entry.blockSize = blockSize;
         entry.plugin = std::move(plugin);
-        return object({{"latency", latency}});
+        return object({{"latency", latency}, {"blockSize", blockSize}});
     }
 
     juce::AudioPluginFormatManager formats;

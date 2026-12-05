@@ -1,5 +1,4 @@
 /* global AudioWorkletProcessor, registerProcessor */
-const blockFrames = 512;
 
 class NativeInsert extends AudioWorkletProcessor {
   static get parameterDescriptors() {
@@ -8,11 +7,12 @@ class NativeInsert extends AudioWorkletProcessor {
 
   constructor(options) {
     super();
-    const lookahead = options?.processorOptions?.lookaheadBlocks;
+    const { blockFrames, lookaheadBlocks: lookahead } = options?.processorOptions ?? {};
+    this.blockFrames = [64, 128, 256, 512].includes(blockFrames) ? blockFrames : 512;
     this.lookahead = [2, 4, 8].includes(lookahead) ? lookahead : 4;
     this.sequence = 0;
     this.position = 0;
-    this.input = new Float32Array(2 * blockFrames);
+    this.input = new Float32Array(2 * this.blockFrames);
     this.dry = new Map();
     this.wet = new Map();
     this.currentWet = null;
@@ -29,13 +29,14 @@ class NativeInsert extends AudioWorkletProcessor {
         this.midi.push(event);
         return;
       }
-      if (data.sequence >= this.sequence - this.lookahead && data.audio?.length === 2 * blockFrames) {
+      if (data.sequence >= this.sequence - this.lookahead && data.audio?.length === 2 * this.blockFrames) {
         this.wet.set(data.sequence, data.audio);
       }
     };
   }
 
   process(inputs, outputs, parameters) {
+    const blockFrames = this.blockFrames;
     const input = inputs[0] ?? [];
     const output = outputs[0];
     if (!output?.length) return true;

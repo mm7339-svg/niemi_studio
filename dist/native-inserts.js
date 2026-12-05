@@ -16,12 +16,21 @@
   function audioOptions() {
     try { return JSON.parse(localStorage.getItem(audioKey)) ?? {}; } catch { return {}; }
   }
-  function lookahead() {
-    const blocks = audioOptions().blocks;
-    return [2, 4, 8].includes(blocks) ? blocks : 4;
+  const bufferModes = new Map([
+    [128, { blockSize: 64, blocks: 2 }],
+    [256, { blockSize: 128, blocks: 2 }],
+    [512, { blockSize: 256, blocks: 2 }],
+    [1024, { blockSize: 512, blocks: 2 }],
+    [2048, { blockSize: 512, blocks: 4 }],
+    [4096, { blockSize: 512, blocks: 8 }],
+  ]);
+  function bufferFrames() {
+    const { frames, blocks } = audioOptions();
+    if (bufferModes.has(frames)) return frames;
+    return [2, 4, 8].includes(blocks) ? 512 * blocks : 2048;
   }
   function latencyHint() {
-    return lookahead() === 2 ? 'interactive' : lookahead() === 8 ? 'playback' : 'interactive';
+    return bufferFrames() === 4096 ? 'playback' : 'interactive';
   }
   function useAudioContext(context) {
     activeContext = context;
@@ -46,19 +55,18 @@
     outputs.replaceChildren(new Option('시스템 기본 출력', ''));
     outputs.disabled = !canChoose;
     if (!canChoose) status.textContent = '이 브라우저의 출력 장치는 운영체제에서 변경할 수 있습니다.';
-    for (const blocks of [2, 4, 8]) {
-      const frames = 512 * blocks;
+    for (const frames of bufferModes.keys()) {
       const ms = Math.round(1000 * frames / (activeContext?.sampleRate ?? 48000));
-      buffer.add(new Option(frames + ' 샘플 · 약 ' + ms + ' ms', String(blocks)));
+      buffer.add(new Option(frames + ' 샘플 · 약 ' + ms + ' ms', String(frames)));
     }
-    buffer.value = String(lookahead());
+    buffer.value = String(bufferFrames());
     apply.onclick = async () => {
       apply.disabled = true;
       try {
         const sink = canChoose ? outputs.value : saved.sink ?? '';
         if (canChoose && activeContext && activeContext.state !== 'closed' && typeof activeContext.setSinkId === 'function')
           await activeContext.setSinkId(sink);
-        localStorage.setItem(audioKey, JSON.stringify({ sink, blocks: Number(buffer.value) }));
+        localStorage.setItem(audioKey, JSON.stringify({ sink, frames: Number(buffer.value) }));
         dialog.close();
       } catch (error) {
         status.textContent = '오디오 설정 · ' + error.message;
@@ -145,21 +153,38 @@
       connection.ready = (async () => {
         await prepare(context);
         if (connection.disposed) return;
-        await request('open', { instance: connection.id, plugin: info.id, state: info.state, rate: context.sampleRate, instrument: slot.instrument === true });
+        const frames = bufferFrames();
+        const { blockSize, blocks } = bufferModes.get(frames);
+        const opened = await request('open', {
+          instance: connection.id, plugin: info.id, state: info.state, rate: context.sampleRate,
+          instrument: slot.instrument === true, blockSize,
+        });
+        if (opened.blockSize !== blockSize) throw new Error('플러그인 호스트 버퍼 설정이 일치하지 않습니다.');
+        connection.bufferFrames = frames;
         if (connection.disposed) return;
-        const bufferBlocks = lookahead();
         const node = new AudioWorkletNode(context, 'niemi-native-insert', {
           numberOfInputs: slot.instrument ? 0 : 1, numberOfOutputs: 1,
           outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit',
-          processorOptions: { lookaheadBlocks: bufferBlocks },
+          processorOptions: { blockFrames: blockSize, lookaheadBlocks: blocks },
         });
         connection.node = node;
         node.parameters.get('mix').value = slot.mix / 100;
+        let deferredMidi = [];
         node.port.onmessage = async ({ data }) => {
-          if (connection.disposed || connection.busy >= bufferBlocks) return;
+          if (connection.disposed) return;
+          if (connection.busy >= Math.max(4, blocks)) {
+            // Preserve note-offs when rendering misses a block deadline.
+            for (const [, status, first, second] of data.midi)
+              deferredMidi.push([0, status, first, second]);
+            if (deferredMidi.length > 512)
+              deferredMidi = Array.from({ length: 16 }, (_, channel) => [0, 0xb0 | channel, 123, 0]);
+            return;
+          }
+          const midi = deferredMidi.length ? [...deferredMidi, ...data.midi].slice(0, 1024) : data.midi;
+          deferredMidi = [];
           connection.busy++;
           try {
-            const reply = await request('process', { instance: connection.id, audio: encode(data.audio), midi: data.midi });
+            const reply = await request('process', { instance: connection.id, audio: encode(data.audio), midi });
             if (connection.disposed) return;
             const audio = decode(reply);
             node.port.postMessage({ sequence: data.sequence, audio }, [audio.buffer]);
@@ -213,7 +238,7 @@
 
   function playInstrument(connection, context, note, velocity, at, duration) {
     const id = ++noteNumber;
-    const frameAt = time => Math.max(0, Math.round(time * context.sampleRate) - 2048);
+    const frameAt = time => Math.max(0, Math.round(time * context.sampleRate) - connection.bufferFrames);
     const post = event => {
       if (!connection.disposed) connection.node?.port.postMessage({ event });
     };
