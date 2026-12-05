@@ -1,0 +1,232 @@
+body:has(#ngsMidiAllTracks2026:not([data-theme-photo])) {
+  background: #d1cec3 !important;
+  color-scheme: light;
+}
+#ngsMidiAllTracks2026 {
+  --mono-ink: #000;
+  --mono-paper: #edece3;
+  --mono-frame: #cacbbf;
+  --mono-dark: #333933;
+  --mono-mint: #c4d0be;
+  --mono-gold: #e2ca8b;
+  --design-bg: #d9d9cf;
+  --design-card: #e7e7dd;
+  --design-text: var(--mono-ink);
+  --design-muted: var(--mono-ink);
+  --design-elevated: #ddded3;
+  --design-input: #e8e8dd;
+  --design-border: #83887b;
+  background: #deded3 !important;
+  color: var(--mono-ink) !important;
+  border: 1px solid #686a60;
+  border-radius: 2px !important;
+  box-shadow: 0 2px 0 #f9f8ef inset, 0 7px 24px #24271e26;
+  font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace !important;
+}
+#ngsMidiAllTracks2026 :is(.design-header,.design-subbar,#ngArrange,.arrange-tools,#ngTransportDock,.studio-views,#ngSampleLibrary,#ngTracks,.step-sequencer-toolbar,.step-fixed-dock) {
+  background: var(--mono-frame) !important;
+  color: var(--mono-ink) !important;
+  border-color: #92968a !important;
+  border-radius: 2px !important;
+}
+#ngsMidiAllTracks2026 .design-header {
+  background: #eceade !important;
+  border-bottom: 2px solid var(--mono-dark) !important;
+  padding-block: 7px;
+}
+#ngsMidiAllTracks2026 .design-logo {
+  padding: 4px 9px;
+  color: #fff !important;
+  background: var(--mono-dark);
+  letter-spacing: .06em;
+  font-weight: 700;
+}
+#ngsMidiAllTracks2026 .design-subbar {
+  border-bottom: 1px solid var(--mono-dark);
+  box-shadow: inset 0 1px #f5f5ea;
+}
+#ngsMidiAllTracks2026 :is(.btn,select,input:not([type=range]):not([type=color]),summary,.step) {
+  font-family: inherit;
+  color: var(--mono-ink) !important;
+  background: #e8e8dd !important;
+  border: 1px solid #83887b !important;
+  border-radius: 2px !important;
+  box-shadow: inset 1px 1px #fffdf4, inset -1px -1px #bcc0b2;
+  text-shadow: none !important;
+}
+#ngsMidiAllTracks2026 :is(.btn, .step):hover:not(:disabled) { background: #f9f7ea !important; }
+#ngsMidiAllTracks2026 :is(.btn.active,.btn[aria-pressed=true],.step.on,#ngPlay) {
+  color: var(--mono-ink) !important;
+  background: var(--mono-gold) !important;
+  box-shadow: inset 1px 1px #8a805d, inset -1px -1px #f6e4b2;
+}
+#ngsMidiAllTracks2026 :is(.studio-views .btn.active,.studio-views [aria-pressed=true]) {
+  color: #fff !important;
+  background: var(--mono-dark) !important;
+  box-shadow: none;
+}
+#ngsMidiAllTracks2026, #ngsMidiAllTracks2026 dialog { color-scheme: light; }
+#ngsMidiAllTracks2026 :is(.btn,.step):disabled { opacity: 1; box-shadow: none; border-style: dashed !important; }
+#ngsMidiAllTracks2026 input::placeholder { color: var(--mono-ink); opacity: 1; }
+#ngsMidiAllTracks2026 :is(button,select,input):focus-visible { outline: 2px solid #485947 !important; outline-offset: 1px; }
+#ngsMidiAllTracks2026 input[type=range] { accent-color: #596752 !important; }
+#ngsMidiAllTracks2026 :is(.sub,.muted,#ngMessage,.studio-build-number,.arrange-header label) { color: var(--mono-ink) !important; }
+#ngsMidiAllTracks2026 #ngArrangeScroll { border-radius: 0 !important; border: 1px solid #454a42 !important; background: #d9dacf; }
+#ngsMidiAllTracks2026 :is(.arrange-top,.arrange-top .arrange-header,#ngArrangeRuler,[data-arrange-bar]) {
+  background: #d2d6c8 !important;
+  color: var(--mono-ink) !important;
+  border-color: #798573 !important;
+}
+#ngsMidiAllTracks2026 .arrange-header:not([data-custom-track-color]) {
+  background: #e2e4d8 !important;
+  color: var(--mono-ink) !important;
+  border-color: #8a8f80 !important;
+}
+#ngsMidiAllTracks2026 .arrange-header.keyboard-target:not([data-custom-track-color]) {
+  background: #bec9b8 !important;
+  outline: 1px solid #4b5947 !important;
+  outline-offset: -1px;
+}
+#ngsMidiAllTracks2026 .arrange-lane {
+  background-color: #efeee4 !important;
+  background-image: repeating-linear-gradient(90deg,#70846b83 0 1px,transparent 1px var(--bar-width,160px)),
+    repeating-linear-gradient(90deg,#787e703d 0 1px,transparent 1px var(--beat-width,40px)) !important;
+  background-size: auto !important;
+  background-repeat: repeat !important;
+  border-color: #acafa0 !important;
+}
+#ngsMidiAllTracks2026 .arrange-row:nth-child(odd) .arrange-lane { background-color: #e5e6db !important; }
+#ngsMidiAllTracks2026 .arrange-region:not([data-custom-region-color]) {
+  background: var(--mono-mint) !important;
+  color: var(--mono-ink) !important;
+  border: 1px solid #5f6b5b !important;
+  border-radius: 1px !important;
+}
+#ngsMidiAllTracks2026 .arrange-region.audio:not([data-custom-region-color]) .region-label {
+  background: #434b41 !important;
+  color: #fff !important;
+}
+#ngsMidiAllTracks2026 .arrange-region:not([data-custom-region-color]) .region-notes i { background: #344736 !important; }
+#ngsMidiAllTracks2026 .arrange-region:not([data-custom-region-color]) .region-wave :is(path,line) { stroke: #344736 !important; }
+#ngsMidiAllTracks2026 .arrange-region[aria-pressed=true] { outline-color: #322c21 !important; }
+#ngsMidiAllTracks2026 :is(.track,.mixer-strip,dialog,[data-piano-window],[data-step-window],[data-mixer-window]) {
+  background: #e2e4d8 !important;
+  color: var(--mono-ink) !important;
+  border-color: #62695b !important;
+  border-radius: 2px !important;
+}
+#ngsMidiAllTracks2026 :is(dialog,[data-piano-window],[data-step-window],[data-mixer-window]) {
+  box-shadow: 2px 3px 0 #333a3266;
+}
+#ngsMidiAllTracks2026 :is(.track-name,.mixer-name,.track-strip-head,.region-label) { text-shadow: none !important; }
+
+#ngsMidiAllTracks2026 :is(#ngMixer,.mixer-strip,.mixer-name,[data-mixer-window]) {
+  color: var(--mono-ink) !important;
+}
+#ngsMidiAllTracks2026 :is(#ngMixer,.mixer-strip,[data-mixer-window]) :is(label,span,output,small,b,strong,summary,.sub,.mixer-name) {
+  color: var(--mono-ink) !important;
+}
+#ngsMidiAllTracks2026 :is(#ngMixer,.mixer-strip,[data-mixer-window]) :is(.mixer-name,.mixer-strip-head,.mixer-props,.mixer-sends) {
+  background-color: #e2e4d8 !important;
+}
+
+#ngsMidiAllTracks2026 #ngMixer :is(.mixer-track-name,.mixer-reduction,.mixer-channel-heading) {
+  background-color: #e2e4d8 !important;
+  color: var(--mono-ink) !important;
+}
+#ngsMidiAllTracks2026 #ngMixer .mixer-track-name[aria-pressed=true],
+#ngsMidiAllTracks2026 #ngMixer .mixer-track-name[aria-pressed=true] * {
+  background-color: #282d27 !important;
+  color: #fff !important;
+}
+
+@media (min-width: 651px) and (pointer: fine) {
+  #ngsMidiAllTracks2026 .arrange-lane {
+    background-image: linear-gradient(90deg,#6b796a 0 1px,transparent 1px),
+      linear-gradient(90deg,#a9b2a2 0 1px,transparent 1px),
+      var(--mono-snap-line,none) !important;
+    background-size: var(--bar-width) 100%,var(--beat-width) 100%,var(--desktop-snap-width,var(--beat-width)) 100% !important;
+    background-position: left top !important;
+    background-repeat: repeat-x !important;
+  }
+  #ngsMidiAllTracks2026 #ngArrange[data-show-fine-snap] {
+    --mono-snap-line: linear-gradient(90deg,#c9cdc1 0 1px,transparent 1px);
+  }
+}
+#ngsMidiAllTracks2026 :is(#ngMixerInsertSidebar,.mixer-fold,.mixer-master-controls,.mixer-fader) {
+  background-color: #d8dcd0 !important;
+  color: var(--mono-ink) !important;
+  border-color: #959e8f !important;
+}
+#ngsMidiAllTracks2026 :is(.step-window-title,.desktop-editor-title,.mixer-window-title) {
+  background: var(--mono-dark) !important;
+  color: #fff !important;
+}
+#ngsMidiAllTracks2026 :is(.step-window-title,.desktop-editor-title,.mixer-window-title) :is(span,small,strong,h2,h3) {
+  color: #fff !important;
+}
+
+#ngsMidiAllTracks2026 :is(.track-strip-head, .desktop-step-actions, .mobile-step-panel,
+    .design-wave-toolbar, .design-sample-parameters, .design-draft-sample-toolbar,
+    .design-draft-slicer-toolbar, .design-slicer-toolbar, .design-bus, .mixer-tools,
+    .mixer-time-panel, .mixer-track-tools, .mixer-popover, .stereo-out-controls) {
+  background-color: var(--mono-frame) !important;
+  color: var(--mono-ink) !important;
+}
+#ngsMidiAllTracks2026 :is(.track-strip-head, .desktop-step-actions, .design-wave-toolbar,
+    .design-draft-pads, .design-sample-parameters, #ngNoteEditor, .mixer-strip,
+    .mixer-fold) :is(.sub,small,b,output,.design-track-source,.track-step-pages-title) {
+  color: var(--mono-ink) !important;
+}
+#ngsMidiAllTracks2026 .track-strip-head .value-wheel::after { color: var(--mono-ink) !important; }
+#ngsMidiAllTracks2026 .design-draft-pads button {
+  background: var(--mono-frame) !important;
+  color: var(--mono-ink) !important;
+}
+#ngsMidiAllTracks2026 .design-draft-pads button[aria-pressed=true] { background: var(--mono-gold) !important; }
+#ngsMidiAllTracks2026 .design-draft-pads button span { color: var(--mono-ink) !important; }
+
+#ngsMidiAllTracks2026 .arrange-header[data-custom-track-color] :is(.arrange-track-name,label) {
+  color: var(--track-header-ink) !important;
+}
+#ngsMidiAllTracks2026 :is(.design-bpm,.arrange-window-toolbar,.design-editor,.design-editing,#ngNoteEditor)
+  :is(label,output,.sliceKnobLabel) {
+  color: var(--mono-ink) !important;
+}
+#ngsMidiAllTracks2026 :is(#ngBpmText,.design-editor .sub,.design-editing small,#ngTrackInputStatus,#ngProjectChoiceFeedback) {
+  color: var(--mono-ink) !important;
+}
+#ngsMidiAllTracks2026 :is(.design-sample-parameters,.design-editing .boost-control,.editor-quick-controls) label,
+#ngsMidiAllTracks2026 .design-editing .boost-control {
+  background-color: var(--mono-frame) !important;
+}
+#ngsMidiAllTracks2026 :is(.design-wave-range,.wave-trim-knobs) :is(label,output,b) {
+  color: #fff !important;
+}
+#ngsMidiAllTracks2026 .track-strip-head .value-wheel b,
+#ngsMidiAllTracks2026 .arrange-header :is(.arrange-dial b,.arrange-mini-btn),
+#ngsMidiAllTracks2026 :is(.mixer-fader-face,.mixer-fader-meter,.mixer-module .boost-face) :is(span,b,output) {
+  color: #fff !important;
+}
+#ngsMidiAllTracks2026 :is(.arrange-region:not([data-custom-region-color]) .region-label,.region-settings) {
+  background-color: #343a34 !important;
+  color: #fff !important;
+}
+#ngsMidiAllTracks2026 :is(#ngMixer,.desktop-editor-window,.step-window-content,.design-editing) {
+  background-color: var(--design-card) !important;
+  color: var(--mono-ink) !important;
+}
+#ngsMidiAllTracks2026 :is(#ngTransportDock,#ngArrange,.design-wave-toolbar,.design-editor,.design-editing)
+  :is(label,output,b) {
+  color: var(--mono-ink) !important;
+}
+#ngsMidiAllTracks2026 :is(#ngTransportDock,#ngSwingText) { color: var(--mono-ink) !important; }
+#ngsMidiAllTracks2026 :is(.arrange-header button[data-arr-action="mute"],.arrange-header button[data-arr-action="solo"]) {
+  color: #fff !important;
+}
+#ngsMidiAllTracks2026 :is(#ngArrange,.design-editing,.design-editor) :is(.wave-trim-knobs label,.wave-trim-knobs b,.wave-trim-knobs output,.value-wheel b) {
+  color: #fff !important;
+}
+#ngsMidiAllTracks2026 :is(.sample-library-type,.sample-library-folder > span:first-child) {
+  color: var(--mono-ink) !important;
+}

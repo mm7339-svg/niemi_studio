@@ -1,0 +1,82 @@
+{
+  "source": "b59c07e1b12669ea0f94da0474d1323ead3eb38e",
+  "base": "ecd6ef4921863955c7d8faafe59c5df68af75096e1132d8d903a7f6bcfefe907",
+  "result": "14b74ced5f17874ec0a3040e940d3f037bac5e067a19f96e03def9c33d68ff20",
+  "edits": [
+    [
+      909,
+      910,
+      "</style><link rel=\"stylesheet\" href=\"./design.css?v=mobile-roll-bars-v2\"><link rel=\"stylesheet\" href=\"./mono-studio.css\">\n"
+    ],
+    [
+      5555,
+      5555,
+      " arrangeView.toggleAttribute('data-show-fine-snap',fineSnap);\n"
+    ],
+    [
+      6427,
+      6428,
+      "  <div class=\"arrange-row arrange-track-row\"><div class=\"arrange-header${keyboardTrackId===t.id?' keyboard-target':''}\" data-arr-header=\"${safe(t.id)}\" ${t.type==='group'?'data-group-header':trackGroup(t)?'data-group-child':''} ${isDrumGroup(t)?'data-drum-group':''} ${t.arrangeColor?'data-custom-track-color':''} ${mobileArrangeInfo.has(t.id)?'data-arr-info-open':''} ${additionalArrangeTracks.has(t.id)?'data-arr-selected':''} tabindex=\"0\" aria-label=\"${safe(t.name)} 트랙\" style=\"--track-color:${t.arrangeColor??cols[tracks.indexOf(t)%cols.length]}${t.arrangeColor?';background-color:'+t.arrangeColor+';--track-header-ink:'+arrangementColorInk(t.arrangeColor):''}\">\n"
+    ],
+    [
+      7891,
+      7892,
+      "  for(const event of buildTrackAcidPhrase(track,bars,pitchClass,scale)){\n"
+    ],
+    [
+      10803,
+      10804,
+      "  randomPhrase:options=>buildStepRandomPhrase({reference:t.root,...options,track:t}),\n"
+    ],
+    [
+      10928,
+      10928,
+      "  body{color-scheme:light;background:#deded3;color:#000}\n  body :is(#position,#info,.roll-input-hint,.roll-move-handle,.roll-timing-label,small,output){color:#000}\n  body > header,body :is(.roll-command-row,.roll-tool-panel,.roll-bar-menu,.automation,dialog){\n   background:#e2e4d8;color:#000;border-color:#83887b;border-radius:2px}\n  body :is(.corner,.ruler,.laneAxis,.rail){background:#cacbbf;color:#000;border-color:#83887b}\n  body :is(button,select,#drawLength,.roll-tools-menu summary,.roll-bar-strip button,.roll-bar-strip button.roll-bar-add):not(.sharp):not(.laneMark),\n  body > header :is(.rollSnap,.rollSnap #snap,.rollSnap #snap option){\n   background:#e8e8dd;color:#000;border-color:#83887b;border-radius:2px}\n  body :is(button[aria-pressed=true],button.on,.roll-bar-strip button[aria-pressed=true]):not(.sharp){\n   background:#e2ca8b;color:#000;border-color:#736344}\n  body .keys button:not(.sharp){background:#f9f8ef;color:#000;border-radius:0}\n  body .keys button.sharp{color:#fff}\n  body .grid{\n   background:linear-gradient(90deg,#7c8677 1px,transparent 1px) 0 0/calc(16 * var(--w)) 100%,\n    linear-gradient(90deg,#a5ad9c 1px,transparent 1px) 0 0/calc(var(--beat-grid,4) * var(--w)) 100%,\n    linear-gradient(90deg,#cbd0c3 1px,transparent 1px) 0 0/calc(var(--snap-grid,1) * var(--w)) 100%,\n    linear-gradient(0deg,#cbd0c3 1px,#efeee4 1px) 0 0/100% var(--h)}\n  body .roll-bar-notes{background:repeating-linear-gradient(90deg,#747b6850 0 1px,transparent 1px 25%)}\n  body .roll-bar-notes i{background:#344736}\n  body .playhead,body .roll-bar-playhead,body .ruler[data-cursor]::after{background:#82550e}\n"
+    ],
+    [
+      15183,
+      15184,
+      "const defaultRandomNoteChoice=()=>({mode:mobileArrangementDefaults?'acid':'free',scale:'chromatic',root:''});\nconst randomNoteModeLocked=t=>mobileArrangementDefaults&&t.type!=='piano';\n"
+    ],
+    [
+      15187,
+      15188,
+      " const mode=randomNoteModeLocked(t)?'<select disabled><option value=\"acid\">ACID</option></select>':\n"
+    ],
+    [
+      15201,
+      15202,
+      "function buildAcidPhrase(bars,pitchClass,scale,range=24,random=Math.random,low=0,high=127,density=8,velocity=14,transpose=0){\n"
+    ],
+    [
+      15205,
+      15206,
+      " const base=36+pitchClass+transpose,notes=[];\n"
+    ],
+    [
+      15234,
+      15234,
+      "}\nfunction buildTrackAcidPhrase(track,bars,pitchClass,scale,random=Math.random,low=0,high=127){\n return buildAcidPhrase(bars,pitchClass,scale,24,random,low,high,8,14,track?.type==='piano'?12:0);\n"
+    ],
+    [
+      15292,
+      15293,
+      " const {track,bars,root,scale,low=0,high=127,grid=0,gmLength,mode='free',slices=false,stepEdit=false,random=Math.random}=options;\n"
+    ],
+    [
+      15297,
+      15298,
+      "  phrase=buildTrackAcidPhrase(track,bars,root,scale,random,low,high);\n"
+    ],
+    [
+      15350,
+      15351,
+      "  const phrase=buildTrackAcidPhrase(t,count/16,pitchClass,scale);\n"
+    ],
+    [
+      15556,
+      15557,
+      " const choice=b.dataset.acidTrack||randomNoteModeLocked(t)?{...settings,mode:'acid'}:settings;\n"
+    ]
+  ]
+}
