@@ -16,6 +16,8 @@ target_compile_definitions(NiemiPluginHost PRIVATE
   JUCE_MODAL_LOOPS_PERMITTED=1)
 target_link_libraries(NiemiPluginHost PRIVATE juce::juce_audio_processors juce::juce_gui_basics)
 if(APPLE)
+  enable_language(OBJCXX)
+  target_sources(NiemiPluginHost PRIVATE mac-typing.mm)
   find_library(CORE_AUDIO_KIT CoreAudioKit REQUIRED)
   target_link_libraries(NiemiPluginHost PRIVATE "${CORE_AUDIO_KIT}")
 endif()

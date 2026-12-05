@@ -12,6 +12,9 @@
 
 #if JUCE_MAC
 namespace juce { void initialiseNSApplication(); }
+void startMacTyping();
+void stopMacTyping();
+bool macTypingKeyDown(char key);
 #endif
 
 namespace {
@@ -114,7 +117,11 @@ private:
             return;
         }
         for (std::size_t i = 0; i < held.size(); ++i) {
+           #if JUCE_MAC
+            const bool down = macTypingKeyDown(padKeys[i]);
+           #else
             const bool down = juce::KeyPress::isKeyCurrentlyDown(padKeys[i]);
+           #endif
             if (down != held[i]) send(i, down);
             held[i] = down;
         }
@@ -360,6 +367,9 @@ int main()
     juce::initialiseNSApplication();
    #endif
     juce::ScopedJuceInitialiser_GUI initialise;
+   #if JUCE_MAC
+    startMacTyping();
+   #endif
     auto* messages = juce::MessageManager::getInstance();
     Host host;
     std::thread reader([&] {
@@ -377,5 +387,8 @@ int main()
     });
     messages->runDispatchLoop();
     reader.join();
+   #if JUCE_MAC
+    stopMacTyping();
+   #endif
     return 0;
 }
