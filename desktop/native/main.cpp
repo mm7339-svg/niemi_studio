@@ -58,8 +58,15 @@ public:
 
     juce::var run(const juce::String& command, const juce::var& args)
     {
+        if (command == "formats") {
+            juce::Array<juce::var> supported;
+            for (auto* format : formats.getFormats())
+                supported.add(format->getName());
+            return supported;
+        }
+
         if (command == "scan")
-            return scan(true);
+            return scan(true, args.getProperty("folders", {}));
 
         const auto key = args.getProperty("instance", {}).toString();
         if (key.isEmpty() || key.length() > 100)
@@ -148,12 +155,21 @@ private:
         }
     };
 
-    juce::var scan(bool rescan)
+    juce::var scan(bool rescan, const juce::var& folders)
     {
-        if (rescan || !scanned) {
+        juce::StringArray requestedFolders;
+        if (const auto* list = folders.getArray())
+            for (const auto& folder : *list)
+                requestedFolders.add(folder.toString());
+        if (rescan || !scanned || requestedFolders != lastScanFolders) {
             catalogue.clear();
             for (auto* format : formats.getFormats()) {
-                const auto candidates = format->searchPathsForPlugins(format->getDefaultLocationsToSearch(), true, false);
+                auto locations = format->getDefaultLocationsToSearch();
+                if (format->getName() == "VST3") {
+                    for (const auto& folder : requestedFolders)
+                        locations.addIfNotAlreadyThere(juce::File(folder));
+                }
+                const auto candidates = format->searchPathsForPlugins(locations, true, false);
                 for (const auto& candidate : candidates) {
                     juce::OwnedArray<juce::PluginDescription> descriptions;
                     format->findAllTypesForFile(descriptions, candidate);
@@ -164,6 +180,7 @@ private:
                     }
                 }
             }
+            lastScanFolders = requestedFolders;
             scanned = true;
         }
         juce::Array<juce::var> result;
@@ -179,7 +196,7 @@ private:
         const auto rate = static_cast<double>(args.getProperty("rate", 48000));
         if (!std::isfinite(rate) || rate < 8000 || rate > 192000)
             throw std::runtime_error("Unsupported sample rate");
-        scan(false);
+        scan(false, args.getProperty("folders", {}));
         const auto description = catalogue.find(id);
         if (description == catalogue.end())
             throw std::runtime_error("Plugin is not installed");
@@ -218,6 +235,7 @@ private:
 
     juce::AudioPluginFormatManager formats;
     std::map<juce::String, juce::PluginDescription> catalogue;
+    juce::StringArray lastScanFolders;
     bool scanned = false;
     std::mutex instancesMutex;
     std::map<juce::String, Entry> instances;

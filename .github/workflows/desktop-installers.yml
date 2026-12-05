@@ -1,6 +1,12 @@
 name: Desktop installers
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - 'dist/native-insert*.js'
+      - '.github/workflows/desktop-installers.yml'
   workflow_dispatch:
     inputs:
       signed:
@@ -67,6 +73,8 @@ jobs:
         run: npm run package:desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify packaged plugin host
+        run: node verify-packaged-host.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: niemiloop-${{ matrix.platform }}

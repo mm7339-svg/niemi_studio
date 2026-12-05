@@ -1,5 +1,6 @@
-const { app, BrowserWindow, Menu, ipcMain, net, protocol, shell } = require('electron');
+const { app, BrowserWindow, dialog, Menu, ipcMain, net, protocol, shell } = require('electron');
 const { spawn } = require('node:child_process');
+const { readFileSync, writeFileSync } = require('node:fs');
 const { createInterface } = require('node:readline');
 const { resolve, join, sep } = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -12,12 +13,24 @@ const commands = new Set(['scan', 'open', 'close', 'editor', 'state', 'process']
 const pending = new Map();
 let host = null;
 let serial = 0;
+const MAX_PLUGIN_FOLDERS = 16;
+function pluginFoldersFile() { return join(app.getPath('userData'), 'plugin-folders.json'); }
+function pluginFolders() {
+  try {
+    const saved = JSON.parse(readFileSync(pluginFoldersFile(), 'utf8'));
+    if (Array.isArray(saved)) return saved.filter(path => typeof path === 'string').slice(0, MAX_PLUGIN_FOLDERS);
+  } catch {}
+  return [];
+}
 
 function startHost() {
   if (host) return host;
   const directory = app.isPackaged ? join(process.resourcesPath, 'plugin-host') : join(__dirname, 'native-bin');
   const binary = join(directory, 'NiemiPluginHost' + (process.platform === 'win32' ? '.exe' : ''));
-  const proc = spawn(binary, [], { windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'] });
+  const proc = spawn(binary, [], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+  let diagnostics = '';
+  proc.stderr.setEncoding('utf8');
+  proc.stderr.on('data', chunk => { diagnostics = (diagnostics + chunk).slice(-2048); });
   host = proc;
   const fail = error => {
     if (host !== proc) return;
@@ -28,9 +41,12 @@ function startHost() {
     }
     pending.clear();
   };
-  proc.on('error', fail);
+  proc.on('error', error => fail(new Error('플러그인 호스트 실행 실패 · ' + (error.code || error.message))));
   proc.stdin.on('error', fail);
-  proc.on('exit', () => fail(new Error('플러그인 호스트가 종료되었습니다.')));
+  proc.on('close', (code, signal) => {
+    const detail = diagnostics.trim().split(/\r?\n/).at(-1);
+    fail(new Error('플러그인 호스트가 종료되었습니다 (' + (signal || code) + ')' + (detail ? ' · ' + detail : '')));
+  });
   createInterface({ input: proc.stdout }).on('line', line => {
     if (!line.startsWith('NIEMI ')) return;
     let reply;
@@ -49,7 +65,8 @@ function request(command, args) {
   if (!commands.has(command) || !args || typeof args !== 'object') throw new Error('지원하지 않는 플러그인 요청입니다.');
   if (pending.size >= 128) throw new Error('플러그인 호스트가 응답하지 않습니다.');
   const id = ++serial;
-  const line = JSON.stringify({ id, command, args });
+  const hostArgs = command === 'open' ? { ...args, folders: pluginFolders() } : args;
+  const line = JSON.stringify({ id, command, args: hostArgs });
   if (line.length > 12 * 1024 * 1024) throw new Error('플러그인 상태가 너무 큽니다.');
   const proc = startHost();
   return new Promise((resolve, reject) => {
@@ -60,6 +77,19 @@ function request(command, args) {
     pending.set(id, { resolve, reject, timer });
     proc.stdin.write(line + '\n');
   });
+}
+
+async function addPluginFolder(window) {
+  const options = { title: 'VST3 폴더 추가', properties: ['openDirectory'] };
+  const { canceled, filePaths } = await (window ? dialog.showOpenDialog(window, options) : dialog.showOpenDialog(options));
+  if (canceled || !filePaths[0]) return;
+  const folders = pluginFolders();
+  if (!folders.includes(filePaths[0])) {
+    if (folders.length >= MAX_PLUGIN_FOLDERS) throw new Error('플러그인 폴더는 최대 16개까지 지정할 수 있습니다.');
+    writeFileSync(pluginFoldersFile(), JSON.stringify([...folders, filePaths[0]]));
+  }
+  const message = { message: 'VST3 폴더를 등록했습니다.', detail: '플러그인 추가 창에서 다시 검색을 누르세요.' };
+  await (window ? dialog.showMessageBox(window, message) : dialog.showMessageBox(message));
 }
 
 function installDesktopMenu() {
@@ -89,6 +119,12 @@ function installDesktopMenu() {
     ...(mac ? [{ role: 'appMenu' }] : []),
     { label: '파일', submenu: mac ? fileMenu : [...fileMenu, { type: 'separator' }, { role: 'quit', label: '종료' }] },
     { role: 'editMenu', label: '편집' },
+    { label: '플러그인', submenu: [{
+      label: 'VST3 폴더 추가…',
+      click(_item, window) {
+        addPluginFolder(window).catch(error => dialog.showErrorBox('VST3 폴더 추가 실패', error.message));
+      },
+    }] },
     { role: 'viewMenu', label: '보기' },
     { role: 'windowMenu', label: '창' },
   ]));
@@ -128,7 +164,7 @@ app.whenReady().then(() => {
     if (event.senderFrame !== event.sender.mainFrame || !event.senderFrame.url.startsWith('niemi://studio/')) {
       throw new Error('허용되지 않은 플러그인 요청입니다.');
     }
-    return request(command, args);
+    return request(command, command === 'scan' ? { folders: pluginFolders() } : args);
   });
   if (process.platform === 'win32' || process.platform === 'darwin') installDesktopMenu();
   createWindow();
